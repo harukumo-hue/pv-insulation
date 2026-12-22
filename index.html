@@ -3,347 +3,171 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PV絶縁抵抗 500接続箱</title>
+<title>PV絶縁抵抗 500接続箱・点検記録</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-:root{--bg:#f3f5f7;--card:#fff;--border:#cfd7df;--accent:#0969da;--accent-soft:#ddf4ff;--text:#1f2328;--muted:#57606a;--ok-bg:#dafbe1;--ok-text:#116329;--danger:#cf222e}
-*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif}
-#app{width:100%;padding:12px;max-width:900px;margin:auto}.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}.table-toggle-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-button{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:12px;min-height:54px;padding:10px;font-weight:800;font-size:17px;cursor:pointer;touch-action:manipulation;min-width:0;overflow-wrap:anywhere}button:disabled{opacity:.5;cursor:not-allowed}button.secondary{background:#fff;color:var(--text);border-color:var(--border)}button.danger,button.recording{background:var(--danger);border-color:var(--danger)}.table-toggle-bar button{min-height:38px;padding:6px 10px;font-size:14px;border-radius:8px}
-.box-bar{display:grid;grid-template-columns:54px minmax(0,1fr) 54px 64px;gap:8px;align-items:center}.box-select{width:100%;height:54px;min-width:0;font-size:18px;font-weight:800;text-align:center;border:2px solid #8c959f;border-radius:12px;background:#fff;color:var(--text)}.banner{background:var(--accent-soft);border:1px solid #54aeff;border-radius:12px;padding:12px 14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.step-label{font-size:24px;font-weight:900;color:var(--accent)}.step-meta{font-size:15px;font-weight:700;color:var(--muted)}.input-wrap{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;margin-top:10px}.val-input{width:100%;min-height:64px;font-size:28px;font-weight:800;padding:10px 14px;border:3px solid var(--accent);border-radius:12px;background:#fff;color:var(--text)}.btn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-.ports-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}.port-btn{min-height:35px;font-size:16px;padding:0;border-radius:4px}.port-btn.done{background:var(--ok-bg);color:var(--ok-text);border-color:#4ac26b}.port-btn.active{outline:4px solid var(--accent)}.status{font-size:15px;color:var(--muted);margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:2em}.table-wrap{width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #eaeef2;padding:10px 8px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:center}tr.active{background:var(--accent-soft)}td.current-cell{outline:3px solid var(--accent);font-weight:800}.hidden{display:none}.auth-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.auth-row button{min-height:42px;font-size:15px}.note{margin:10px 0;color:var(--muted);font-size:13px;line-height:1.6}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e68a00;outline-offset:2px}@media(max-width:380px){.box-bar{grid-template-columns:40px minmax(0,1fr) 40px 50px;gap:4px}.box-bar button{padding:4px;font-size:14px}.box-select{font-size:15px}.step-label{font-size:20px}}
+:root{--bg:#f3f5f7;--card:#fff;--border:#cfd7df;--accent:#0969da;--soft:#ddf4ff;--text:#1f2328;--muted:#57606a;--ok:#dafbe1;--oktext:#116329;--danger:#cf222e}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif}#app{max-width:900px;margin:auto;padding:12px}.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}button{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:12px;min-height:50px;padding:9px;font-weight:800;font-size:16px;cursor:pointer;touch-action:manipulation;min-width:0;overflow-wrap:anywhere}button:disabled{opacity:.5;cursor:not-allowed}button.secondary{background:white;color:var(--text);border-color:var(--border)}button.danger,button.recording{background:var(--danger);border-color:var(--danger)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e68a00;outline-offset:2px}.auth-row,.utility-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.auth-row button{min-height:42px;font-size:15px}.note{color:var(--muted);font-size:13px;line-height:1.6;margin:10px 0}.box-bar{display:grid;grid-template-columns:54px minmax(0,1fr) 54px 64px;gap:8px;align-items:center}.box-select{width:100%;height:54px;min-width:0;font-size:18px;font-weight:800;text-align:center;border:2px solid #8c959f;border-radius:12px;background:#fff;color:var(--text)}.banner{background:var(--soft);border:1px solid #54aeff;border-radius:12px;padding:12px 14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.step-label{font-size:23px;font-weight:900;color:var(--accent)}.step-meta{font-size:14px;font-weight:700;color:var(--muted)}.input-wrap{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;margin-top:10px}.val-input{width:100%;min-height:64px;font-size:28px;font-weight:800;padding:10px 14px;border:3px solid var(--accent);border-radius:12px;background:#fff;color:var(--text)}.btn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ports-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}.port-btn{min-height:35px;font-size:16px;padding:0;border-radius:4px}.port-btn.done{background:var(--ok);color:var(--oktext);border-color:#4ac26b}.port-btn.active{outline:3px solid var(--accent)}.status{font-size:15px;color:var(--muted);margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:2em}.table-wrap{width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #eaeef2;padding:9px 6px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:center}tr.active{background:var(--soft)}td.current-cell{outline:2px solid var(--accent);font-weight:800}.hidden{display:none}.remarks{width:100%;min-height:78px;resize:vertical;border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit}.section-head{font-size:19px;font-weight:800;margin:0 0 10px}.record-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}.record-label{font-weight:750}.record-sub{font-size:13px;color:var(--muted);margin:4px 0}.previous{background:#f6faff;border:1px solid #b6d7ff;border-radius:10px;padding:10px}.previous table{font-size:13px}.previous th,.previous td{padding:7px 5px}.result{font-size:14px;margin-top:8px;white-space:pre-wrap}.small{font-size:13px;min-height:38px}.badge{background:var(--ok);color:var(--oktext);border-radius:8px;padding:4px 8px;font-size:13px;font-weight:800}@media(max-width:380px){.box-bar{grid-template-columns:40px minmax(0,1fr) 40px 50px;gap:4px}.box-bar button{padding:4px;font-size:14px}.box-select{font-size:15px}.step-label{font-size:19px}}
 </style>
 </head>
-<body>
-<div id="app">
- <div class="card"><div class="auth-row"><button type="button" id="authBtn">Googleに接続</button><button type="button" class="secondary" id="reloadBtn">再読込</button><span id="loginStatus">未接続</span></div><div class="note">Google Sheetsへ直接保存します。初回はGoogleアカウントでアクセスを許可してください。サイト自体を一般公開しても、スプレッドシートは公開しないでください。</div></div>
- <div class="table-toggle-bar"><button type="button" class="secondary" id="toggleTableBtn">表を隠す</button></div>
- <div class="card"><div class="box-bar"><button id="prevBoxBtn" class="secondary" type="button">◀</button><select id="boxSelect" class="box-select" aria-label="接続箱番号"></select><button id="nextBoxBtn" class="secondary" type="button">▶</button><button id="jumpBtn" class="secondary" type="button">番号</button></div>
+<body><main id="app">
+<section class="card">
+ <div class="auth-row"><button type="button" id="authBtn">Googleに接続</button><button type="button" class="secondary" id="reloadBtn">再読込</button><span id="loginStatus">未接続</span></div>
+ <p class="note">Google Sheetsへ直接保存します。初回はGoogleアカウントでアクセスを許可してください。スプレッドシートは公開しないでください。</p>
+</section>
+<div class="utility-row" style="margin-bottom:10px"><button type="button" id="toggleTableBtn" class="secondary small">表を隠す</button><button type="button" id="togglePrevBtn" class="secondary small">前回測定結果の表を隠す</button></div>
+<section class="card">
+ <div class="box-bar"><button id="prevBoxBtn" class="secondary" type="button">◀</button><select id="boxSelect" class="box-select" aria-label="接続箱番号"></select><button id="nextBoxBtn" class="secondary" type="button">▶</button><button id="jumpBtn" class="secondary" type="button">番号</button></div>
  <div class="banner"><div class="step-label" id="stepLabel">箱1｜電圧 No.1</div><div class="step-meta" id="stepMeta">電圧 (1/36)</div></div>
  <div class="input-wrap"><input id="valInput" class="val-input" type="number" inputmode="decimal" step="any" placeholder="数値" aria-label="測定値"><button id="saveBtn" type="button">確定</button></div>
  <div class="btn-row"><button id="micBtn" type="button">🎤 音声</button><button id="prevStepBtn" class="secondary" type="button">← 戻る</button><button id="phaseVBtn" class="secondary" type="button">電圧1-12</button><button id="phasePNBtn" class="secondary" type="button">P/N順</button></div>
- <div class="ports-grid" id="portsGrid"></div><div class="status" id="status" role="status" aria-live="polite">Googleに接続してください。</div></div>
- <div class="card" id="tableCard"><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(MΩ)</th><th>N(MΩ)</th><th>更新</th></tr></thead><tbody id="tableBody"></tbody></table></div><div style="margin-top:12px;display:flex;justify-content:flex-end"><button id="clearBoxBtn" type="button" class="danger">この接続箱を消去</button></div></div>
-</div>
+ <div class="ports-grid" id="portsGrid"></div>
+ <p class="note" style="margin-bottom:4px">選択中のNo.の備考</p><textarea id="remarkInput" class="remarks" placeholder="例：No.3 P側低下、再確認" aria-label="備考"></textarea>
+ <div class="utility-row" style="margin-top:8px"><button id="saveRemarkBtn" type="button" class="secondary small">備考保存</button></div>
+ <div class="status" id="status" role="status" aria-live="polite">Googleに接続してください。</div>
+</section>
+<section class="card" id="previousCard"><h2 class="section-head">前回確定した点検結果</h2><div id="previousInfo" class="note">Googleに接続してください。</div><div class="utility-row" style="margin-bottom:10px"><button type="button" id="copyAllBtn" class="secondary small" disabled>前回測定結果を全件コピー</button></div><div class="previous"><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(MΩ)</th><th>N(MΩ)</th><th>備考</th><th>コピー</th></tr></thead><tbody id="previousBody"></tbody></table></div></div><p class="note">前回確定したデータを参考表示します。No.ごとの「コピー」または「全件コピー」で今回の入力欄へ転記できます。コピーした値は実測値ではないことに注意してください。</p></section>
+<section class="card" id="tableCard"><h2 class="section-head">今回の測定値（作業中）</h2><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(MΩ)</th><th>N(MΩ)</th><th>備考</th><th>更新</th></tr></thead><tbody id="tableBody"></tbody></table></div></section>
+<section class="card"><h2 class="section-head">点検結果を確定・蓄積</h2><div class="record-grid"><div><div class="record-label" id="completionLabel">測定完了: 0 / 36</div><div class="record-sub" id="recordInfo">36項目すべての測定値が入力されると記録できます。</div></div><button id="recordBtn" type="button" disabled>📝 記録</button></div><div class="result" id="recordStatus" role="status" aria-live="polite"></div><p class="note">「記録」で36項目と備考を履歴シートへ確定保存し、今回の入力欄を自動で初期化します。コピー値が含まれる場合は実測・確認後に記録してください。前回の確定結果は残ります。</p></section>
+</main>
 <script>
 'use strict';
-const CONFIG={
- CLIENT_ID:'184230879570-4uq8htvi0eoh7o8i7fto7o3vjkhcoqf1.apps.googleusercontent.com',
- SPREADSHEET_ID:'1c7upbRvMi0DLBPInluTxC1onak4qx2ty0gPaQQ71U9Y',
- SHEET_TITLE:'PV測定データ'
-};
-const MAX_BOX=500,PORTS=12,ROWS_REQUIRED=1+MAX_BOX*PORTS;
-const SCOPE='https://www.googleapis.com/auth/spreadsheets';
+const CONFIG={CLIENT_ID:'184230879570-4uq8htvi0eoh7o8i7fto7o3vjkhcoqf1.apps.googleusercontent.com',SPREADSHEET_ID:'1c7upbRvMi0DLBPInluTxC1onak4qx2ty0gPaQQ71U9Y',SHEET_TITLE:'PV測定データ',HISTORY_TITLE:'PV点検履歴'};
+const MAX_BOX=500,PORTS=12,ROWS_REQUIRED=1+MAX_BOX*PORTS,SCOPE='https://www.googleapis.com/auth/spreadsheets';
+const FIELDS=['voltage','pValue','nValue'];
 const STEPS=[];
-for(let p=1;p<=PORTS;p++)STEPS.push({port:p,field:'voltage',label:'電圧 No.'+p});
-for(let p=1;p<=PORTS;p++){
- STEPS.push({port:p,field:'pValue',label:'No.'+p+' P'});
- STEPS.push({port:p,field:'nValue',label:'No.'+p+' N'});
-}
+for(let i=1;i<=PORTS;i++)STEPS.push({port:i,field:'voltage',label:'電圧 No.'+i});
+for(let i=1;i<=PORTS;i++){STEPS.push({port:i,field:'pValue',label:'No.'+i+' P'});STEPS.push({port:i,field:'nValue',label:'No.'+i+' N'});}
 const $=id=>document.getElementById(id);
-const micBtn=$('micBtn'),valInput=$('valInput'),statusEl=$('status'),boxSelect=$('boxSelect');
-let currentBox=1,stepIndex=0,rowsCache=[],token='',tokenExpiry=0,tokenClient=null,recognition=null,busy=false,requestId=0;
-// 音声の状態。phaseEnd は電圧=12、P/N=36（終了位置・排他的）。
-let voiceMode=false,voicePhaseEnd=12,recognitionRunning=false,voiceProcessing=false;
-let voiceTimer=null,voiceSession=0,voiceResultHandled=false;
-function emptyRows(){return Array.from({length:PORTS},(_,i)=>({port:i+1,voltage:'',pValue:'',nValue:'',updatedAt:''}));}
+const boxSelect=$('boxSelect'),valInput=$('valInput'),micBtn=$('micBtn'),remarkInput=$('remarkInput');
+let currentBox=1,stepIndex=0,rowsCache=[],token='',tokenExpiry=0,tokenClient=null,busy=false,recognition=null;
+let previous=null,previousRow=0,historyIndex=[],historyNextRow=2;
+let voiceActive=false,recognitionRunning=false,voiceText=null,voiceEndStep=12,voiceGeneration=0,voiceTimer=0,voiceSilences=0;
+let savedRecordSignature=null;
+function emptyRows(){return Array.from({length:12},(_,i)=>({port:i+1,voltage:'',pValue:'',nValue:'',remark:'',updatedAt:''}));}
 rowsCache=emptyRows();
-function setStatus(s){statusEl.textContent=s;}
+const current=()=>STEPS[stepIndex];
+const hasValue=v=>v!==''&&v!==null&&v!==undefined&&Number.isFinite(Number(v));
+const countValues=()=>rowsCache.reduce((n,r)=>n+FIELDS.filter(f=>hasValue(r[f])).length,0);
+function snapshotRows(rows){return rows.flatMap(r=>[r.voltage,r.pValue,r.nValue,r.remark||'']);}
+function signature(rows){return JSON.stringify(snapshotRows(rows).map(x=>x===null?'':String(x)));}
+function setStatus(s){$('status').textContent=s;}
 function reportError(e){console.error(e);setStatus('エラー: '+String(e.message||e));}
-function curStep(){return STEPS[stepIndex];}
-function setControls(){
- const blocked=!token||busy||voiceMode;
- for(const id of ['prevBoxBtn','nextBoxBtn','boxSelect','jumpBtn','saveBtn','clearBoxBtn','reloadBtn','phaseVBtn','phasePNBtn','prevStepBtn'])$(id).disabled=blocked;
- micBtn.disabled=!recognition||(!voiceMode&&(!token||busy));
- micBtn.textContent=voiceMode?'⏹ 停止':'🎤 音声';
- micBtn.classList.toggle('recording',voiceMode);
-}
-function renderAll(){
- boxSelect.value=String(currentBox);const st=curStep();
- $('stepLabel').textContent='箱'+currentBox+'｜'+st.label;
- $('stepMeta').textContent=(stepIndex<12?'電圧':'P/N')+' ('+(stepIndex+1)+'/36)';
- const r=rowsCache[st.port-1];valInput.value=r&&r[st.field]!==''?String(r[st.field]):'';
- const grid=$('portsGrid');grid.replaceChildren();
- for(const r of rowsCache){
-  const b=document.createElement('button');b.type='button';
-  b.className='port-btn secondary'+(r.voltage!==''&&r.pValue!==''&&r.nValue!==''?' done':'')+(r.port===st.port?' active':'');
-  b.textContent=String(r.port);b.disabled=!token||busy||voiceMode;
-  b.addEventListener('click',()=>jumpField(r.port,stepIndex<12?'voltage':'pValue'));
-  grid.appendChild(b);
- }
- const tbody=$('tableBody');tbody.replaceChildren();
- for(const r of rowsCache){
-  const tr=document.createElement('tr');if(r.port===st.port)tr.className='active';
-  for(const [field,label] of [['port',r.port],['voltage',r.voltage],['pValue',r.pValue],['nValue',r.nValue],['updatedAt',r.updatedAt]]){
-   const td=document.createElement('td');td.textContent=label===''?'-':String(label);
-   if(r.port===st.port&&field===st.field)td.classList.add('current-cell');
-   if(field!=='updatedAt'&&field!=='port'){
-    td.style.cursor='pointer';td.addEventListener('click',()=>jumpField(r.port,field));
-   }
-   tr.appendChild(td);
-  }
-  tbody.appendChild(tr);
- }
- setControls();
-}
-function jumpField(port,field){
- if(busy||voiceMode)return;
- const idx=STEPS.findIndex(s=>s.port===Number(port)&&s.field===field);
- if(idx>=0){stepIndex=idx;renderAll();}
-}
-$('toggleTableBtn').addEventListener('click',()=>{
- const c=$('tableCard');c.classList.toggle('hidden');
- $('toggleTableBtn').textContent=c.classList.contains('hidden')?'表を表示':'表を隠す';
-});
-for(let i=1;i<=MAX_BOX;i++){
- const o=document.createElement('option');o.value=String(i);o.textContent='箱 '+i+' / '+MAX_BOX;boxSelect.appendChild(o);
-}
-const sheetName=()=>"'"+CONFIG.SHEET_TITLE.replace(/'/g,"''")+"'";
-const a1=range=>sheetName()+'!'+range;
+function controls(){const ok=!!token;const locked=busy||voiceActive;for(const id of ['prevBoxBtn','nextBoxBtn','boxSelect','jumpBtn','saveBtn','saveRemarkBtn','reloadBtn','phaseVBtn','phasePNBtn','prevStepBtn'])$(id).disabled=!ok||locked;valInput.disabled=!ok||locked;remarkInput.disabled=!ok||locked;micBtn.disabled=!ok||(!voiceActive&&busy)||!recognition;$('recordBtn').disabled=!ok||locked||countValues()!==36||signature(rowsCache)===savedRecordSignature;$('copyAllBtn').disabled=!ok||locked||!previous;for(const b of document.querySelectorAll('.copy-port-btn'))b.disabled=!ok||locked||!previous;}
+function render(){boxSelect.value=String(currentBox);const st=current();$('stepLabel').textContent='箱'+currentBox+'｜'+st.label;$('stepMeta').textContent=(stepIndex<12?'電圧':'P/N')+' ('+(stepIndex+1)+'/36)';const r=rowsCache[st.port-1];valInput.value=hasValue(r[st.field])?String(r[st.field]):'';remarkInput.value=r.remark||'';
+const grid=$('portsGrid');grid.replaceChildren();for(const row of rowsCache){const b=document.createElement('button');b.type='button';b.className='port-btn secondary'+(FIELDS.every(f=>hasValue(row[f]))?' done':'')+(row.port===st.port?' active':'');b.textContent=row.port;b.disabled=!token||busy||voiceActive;b.addEventListener('click',()=>jumpField(row.port,stepIndex<12?'voltage':'pValue'));grid.appendChild(b);}
+const tb=$('tableBody');tb.replaceChildren();for(const row of rowsCache){const tr=document.createElement('tr');if(row.port===st.port)tr.className='active';for(const [field,v] of [['port',row.port],['voltage',row.voltage],['pValue',row.pValue],['nValue',row.nValue],['remark',row.remark],['updatedAt',row.updatedAt]]){const td=document.createElement('td');td.textContent=v===''?'-':String(v);if(row.port===st.port&&field===st.field)td.className='current-cell';if(FIELDS.includes(field)){td.style.cursor='pointer';td.addEventListener('click',()=>jumpField(row.port,field));}tr.appendChild(td);}tb.appendChild(tr);}
+const count=countValues();$('completionLabel').textContent='測定完了: '+count+' / 36';$('recordInfo').textContent=count!==36?'未入力が '+(36-count)+' 項目あります。':'全36項目入力済み。'+(signature(rowsCache)===savedRecordSignature?'この内容は記録済みです。':'「記録」で点検履歴に確定保存できます。');controls();}
+function jumpField(port,field){if(busy||voiceActive)return;const i=STEPS.findIndex(s=>s.port===Number(port)&&s.field===field);if(i>=0){stepIndex=i;render();}}
+for(let i=1;i<=MAX_BOX;i++){const o=document.createElement('option');o.value=String(i);o.textContent='箱 '+i+' / '+MAX_BOX;boxSelect.appendChild(o);}
+function toggle(id,btn){const c=$(id);c.classList.toggle('hidden');$(btn).textContent=c.classList.contains('hidden')?(id==='tableCard'?'表を表示':'前回測定結果の表を表示'):(id==='tableCard'?'表を隠す':'前回測定結果の表を隠す');}
+$('toggleTableBtn').addEventListener('click',()=>toggle('tableCard','toggleTableBtn'));
+$('togglePrevBtn').addEventListener('click',()=>toggle('previousCard','togglePrevBtn'));
+const quoteSheet=s=>"'"+s.replace(/'/g,"''")+"'";
+const sheetRef=(sheet,range)=>quoteSheet(sheet)+'!'+range;
+const a1=range=>sheetRef(CONFIG.SHEET_TITLE,range);
+const historyRef=range=>sheetRef(CONFIG.HISTORY_TITLE,range);
 const apiBase=()=>`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(CONFIG.SPREADSHEET_ID)}`;
-function ensureToken(){if(!token||Date.now()>tokenExpiry-60000)throw Error('Googleの認証が期限切れです。「Googleに接続」を押して再認証してください。');}
-async function api(path,method='GET',payload){
- ensureToken();
- const response=await fetch(apiBase()+path,{method,headers:{Authorization:'Bearer '+token,...(payload?{'Content-Type':'application/json'}:{})},body:payload?JSON.stringify(payload):undefined});
- const data=await response.json().catch(()=>({}));
- if(!response.ok){
-  if(response.status===401){token='';$('loginStatus').textContent='再認証が必要';setControls();}
-  throw Error(`Google Sheets API ${response.status}: `+(data.error?.message||response.statusText));
- }
- return data;
-}
-const vpath=range=>'/values/'+encodeURIComponent(a1(range));
-async function readRange(range){return (await api(vpath(range)+'?valueRenderOption=UNFORMATTED_VALUE')).values||[];}
+function ensureToken(){if(!token||Date.now()>tokenExpiry-60000)throw Error('認証期限切れです。「Googleに接続」で再認証してください。');}
+async function api(path,method='GET',payload){ensureToken();const response=await fetch(apiBase()+path,{method,headers:{Authorization:'Bearer '+token,...(payload?{'Content-Type':'application/json'}:{})},body:payload?JSON.stringify(payload):undefined});const data=await response.json().catch(()=>({}));if(!response.ok){if(response.status===401){token='';$('loginStatus').textContent='再認証が必要';controls();}throw Error(`Google Sheets API ${response.status}: `+(data.error?.message||response.statusText));}return data;}
+const valuePath=ref=>'/values/'+encodeURIComponent(ref);
+async function readRef(ref){return (await api(valuePath(ref)+'?valueRenderOption=UNFORMATTED_VALUE')).values||[];}
 async function updateRanges(data){return api('/values:batchUpdate','POST',{valueInputOption:'RAW',data});}
-async function prepareSheet(){
- const meta=await api('?fields=sheets(properties(sheetId,title,gridProperties(rowCount,columnCount)))');
- let sheet=meta.sheets?.find(x=>x.properties?.title===CONFIG.SHEET_TITLE);
- if(!sheet){
-  await api(':batchUpdate','POST',{requests:[{addSheet:{properties:{title:CONFIG.SHEET_TITLE,gridProperties:{rowCount:ROWS_REQUIRED,columnCount:6}}}}]});
- }else{
-  const props=sheet.properties;
-  if((props.gridProperties?.rowCount||0)<ROWS_REQUIRED||(props.gridProperties?.columnCount||0)<6){
-   await api(':batchUpdate','POST',{requests:[{updateSheetProperties:{properties:{sheetId:props.sheetId,gridProperties:{rowCount:Math.max(ROWS_REQUIRED,props.gridProperties?.rowCount||0),columnCount:Math.max(6,props.gridProperties?.columnCount||0)}},fields:'gridProperties.rowCount,gridProperties.columnCount'}}]});
-  }
- }
- const head=(await readRange('A1:F1'))[0]||[];
- const expected=['接続箱','端子No','電圧(V)','P(MΩ)','N(MΩ)','更新日時'];
- if(head.length&&head.some((v,i)=>String(v)!==expected[i]))throw Error('シート「'+CONFIG.SHEET_TITLE+'」の1行目の見出しが想定と違います。既存データ保護のため停止しました。');
- if(!head.length)await updateRanges([{range:a1('A1:F1'),values:[expected]}]);
-}
-function rowNum(box,port){return 2+(box-1)*PORTS+(port-1);}
-async function loadBox(boxNo,resetStep=false){
- if(busy||voiceMode)return;
- const box=Math.min(MAX_BOX,Math.max(1,Math.trunc(Number(boxNo)||1)));
- busy=true;setControls();const id=++requestId;setStatus('接続箱 '+box+' 読込中...');
- try{
-  const start=rowNum(box,1),end=rowNum(box,PORTS);
-  const values=await readRange('A'+start+':F'+end);
-  if(id!==requestId)return;
-  const rows=emptyRows();
-  for(let i=0;i<PORTS;i++){
-   const cells=values[i]||[];
-   if(cells.length&&[cells[0],cells[1]].some(v=>v!==''&&v!==null&&v!==undefined)){
-    if(Number(cells[0])!==box||Number(cells[1])!==i+1)throw Error('データ行 '+(start+i)+' に別の接続箱/端子番号が記録されています。書き込みを停止します。');
-   }
-   rows[i]={port:i+1,voltage:cells[2]??'',pValue:cells[3]??'',nValue:cells[4]??'',updatedAt:cells[5]??''};
-  }
-  currentBox=box;if(resetStep)stepIndex=0;rowsCache=rows;
-  setStatus('接続箱 '+box+' 準備完了');
- }catch(e){reportError(e);}finally{busy=false;renderAll();}
-}
-// 成功時 true、失敗時 false。音声連続入力は成功した場合だけ次へ進む。
-async function saveCurrent(rawVal){
- if(busy)return false;
- const value=String(rawVal).trim();
- if(!value||!Number.isFinite(Number(value))){setStatus('有効な数値を入力してください。');return false;}
- const st={...curStep()},box=currentBox,num=Number(value),idx=stepIndex;
- busy=true;setControls();setStatus('保存中: 箱'+box+' '+st.label);
- try{
-  const row=rowNum(box,st.port),col=({voltage:'C',pValue:'D',nValue:'E'})[st.field];
-  const stamp=new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
-  await updateRanges([
-   {range:a1('A'+row+':B'+row),values:[[box,st.port]]},
-   {range:a1(col+row),values:[[num]]},
-   {range:a1('F'+row),values:[[stamp]]}
-  ]);
-  const r=rowsCache[st.port-1];r[st.field]=num;r.updatedAt=stamp;
-  if(stepIndex===idx&&currentBox===box&&stepIndex<STEPS.length-1)stepIndex++;
-  setStatus('保存完了: 箱'+box+' '+st.label+' = '+num);
-  return true;
- }catch(e){reportError(e);return false;}
- finally{busy=false;renderAll();}
-}
-async function clearBox(){
- if(busy||voiceMode)return;
- if(!confirm('接続箱 '+currentBox+' の電圧・P/N・更新日時をすべて消去しますか？'))return;
- busy=true;const box=currentBox;setControls();
- try{
-  await api(vpath('C'+rowNum(box,1)+':F'+rowNum(box,PORTS))+':clear','POST',{});
-  rowsCache=emptyRows();stepIndex=0;setStatus('接続箱 '+box+' を消去しました');
- }catch(e){reportError(e);}finally{busy=false;renderAll();}
-}
-/* 音声認識 → 保存 → 項目読上げ → 音声認識の順に、一つずつ行う */
-function formatSpeech(s){
- return s.replace(/[０-９．－]/g,c=>({'．':'.','－':'-'})[c]||String.fromCharCode(c.charCodeAt(0)-0xFEE0))
- .replace(/(マイナス|負の)/g,'-').replace(/(点|てん)/g,'.').replace(/,/g,'');
-}
-function voiceLabel(){
- const st=curStep();
- if(st.field==='voltage')return '電圧、ナンバー'+st.port;
- if(st.field==='pValue')return 'ナンバー'+st.port+'、ピー';
- return 'ナンバー'+st.port+'、エヌ';
-}
-function stopVoice(message,{announce=false}={}){
- voiceMode=false;
- voiceSession++;
- pendingVoiceResult=null;
- voiceProcessing=false;
- clearTimeout(voiceTimer);
- try{if(recognition)recognition.abort();}catch(e){console.error(e);}
- if('speechSynthesis' in window)window.speechSynthesis.cancel();
- setControls();
- if(message){setStatus(message);if(announce) speakText(message,()=>{});}
-}
-// 発話完了後にだけ callback を進める。キャンセル時は世代IDで無効化する。
-function speakText(text,callback){
- const mySession=voiceSession;
- if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){
-  if(mySession===voiceSession)callback();
-  return;
- }
- const u=new SpeechSynthesisUtterance(text);
- u.lang='ja-JP';u.rate=1.05;u.volume=1;u.pitch=1;
- let done=false;
- const finish=()=>{if(done)return;done=true;if(mySession===voiceSession)callback();};
- u.onend=finish;
- u.onerror=()=>{
-  // 発話できない環境でも画面を固めずに進む
-  finish();
- };
- window.speechSynthesis.cancel();
- window.speechSynthesis.speak(u);
-}
-function announceAndListen(){
- if(!voiceMode||voiceProcessing||busy)return;
- const message=voiceLabel(),session=voiceSession;
- setStatus('次の測定：'+message+'（案内終了後に数値を話してください）');
- speakText(message,()=>{
-  if(!voiceMode||session!==voiceSession)return;
-  voiceTimer=setTimeout(()=>{
-   if(!voiceMode||session!==voiceSession||voiceProcessing||busy)return;
-   try{
-    voiceResultHandled=false;
-    recognitionRunning=true;
-    recognition.start();
-    setStatus('聞き取り中：'+message+'　数値を話してください');
-   }catch(e){recognitionRunning=false;stopVoice('マイクを開始できません: '+e.message);}
-  },450);
- });
-}
-function initSpeech(){
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){micBtn.title='このブラウザーでは音声認識APIが使えません';return;}
- try{
-  recognition=new SR();recognition.lang='ja-JP';recognition.interimResults=false;recognition.continuous=false;
-  recognition.onstart=()=>{recognitionRunning=true;};
-  recognition.onresult=e=>{
-   if(!voiceMode||voiceResultHandled||voiceProcessing)return;
-   const result=e.results[e.resultIndex];
-   if(!result?.isFinal)return;
-   voiceResultHandled=true;
-   const text=formatSpeech(result[0].transcript);
-   console.log('認識結果:',text);
-   const session=voiceSession;
-   // マイクが完全に終了するまで保存と次の発話を始めない
-   voiceProcessing=true;
-   try{recognition.stop();}catch(err){console.debug(err);}
-   const handle=async()=>{
-    if(!voiceMode||session!==voiceSession)return;
-    if(/戻る|やり直し/.test(text)){
-     stepIndex=Math.max(stepIndex<12?0:12,stepIndex-1);
-     renderAll();
-    }else{
-     const m=text.match(/-?\d+(?:\.\d+)?/);
-     if(!m){
-      setStatus('数値を認識できません: '+text);
-     }else{
-      const savedStep=stepIndex;
-      const ok=await saveCurrent(m[0]);
-      if(!voiceMode||session!==voiceSession)return;
-      if(!ok){stopVoice('保存できなかったため連続音声入力を停止しました');return;}
-      if(savedStep===voicePhaseEnd-1){
-       stopVoice(voicePhaseEnd===12?'電圧測定が完了しました':'絶縁抵抗測定が完了しました', {announce:true});
-       return;
-      }
-     }
+function columnName(index){let s='';while(index>0){index--;s=String.fromCharCode(65+index%26)+s;index=Math.floor(index/26);}return s;}
+const HIST_COLUMNS=3+PORTS*4;
+const HISTORY_HEADERS=['記録ID','点検日時','接続箱',...Array.from({length:PORTS},(_,i)=>[`No.${i+1} 電圧(V)`,`No.${i+1} P(MΩ)`,`No.${i+1} N(MΩ)`,`No.${i+1} 備考`]).flat()];
+async function prepareSheet(){const meta=await api('?fields=sheets(properties(sheetId,title,gridProperties(rowCount,columnCount)))');const sheets=meta.sheets||[];
+async function ensureSheet(title,rows,cols){const found=sheets.find(s=>s.properties?.title===title);if(!found){await api(':batchUpdate','POST',{requests:[{addSheet:{properties:{title,gridProperties:{rowCount:rows,columnCount:cols}}}}]});return;}const p=found.properties;const nrows=Math.max(rows,p.gridProperties?.rowCount||0),ncols=Math.max(cols,p.gridProperties?.columnCount||0);if((p.gridProperties?.rowCount||0)<rows||(p.gridProperties?.columnCount||0)<cols){await api(':batchUpdate','POST',{requests:[{updateSheetProperties:{properties:{sheetId:p.sheetId,gridProperties:{rowCount:nrows,columnCount:ncols}},fields:'gridProperties.rowCount,gridProperties.columnCount'}}]});}}
+await ensureSheet(CONFIG.SHEET_TITLE,ROWS_REQUIRED,7);await ensureSheet(CONFIG.HISTORY_TITLE,100,HIST_COLUMNS);
+const workHead=(await readRef(a1('A1:G1')))[0]||[];const expected=['接続箱','端子No','電圧(V)','P(MΩ)','N(MΩ)','更新日時','備考'];
+if(workHead.length&&workHead.slice(0,6).some((v,i)=>String(v)!==expected[i]))throw Error('作業シートの見出しが想定と違います。保護のため停止しました。');
+if(!workHead.length)await updateRanges([{range:a1('A1:G1'),values:[expected]}]);else if(!workHead[6])await updateRanges([{range:a1('G1'),values:[['備考']]}]);else if(String(workHead[6])!=='備考')throw Error('作業シートG列は備考ではありません。');
+const header=(await readRef(historyRef('A1:'+columnName(HIST_COLUMNS)+'1')))[0]||[];
+if(header.length&&HISTORY_HEADERS.some((h,i)=>String(header[i]??'')!==h))throw Error('点検履歴シートの見出しが異なります。履歴保護のため停止しました。');
+if(!header.length)await updateRanges([{range:historyRef('A1:'+columnName(HIST_COLUMNS)+'1'),values:[HISTORY_HEADERS]}]);
+await refreshIndex();}
+async function refreshIndex(){historyIndex=await readRef(historyRef('A2:C'));historyNextRow=historyIndex.length+2;}
+const rowNum=(box,port)=>2+(box-1)*PORTS+(port-1);
+async function loadPrevious(box){let latest=null;for(let i=historyIndex.length-1;i>=0;i--){if(Number(historyIndex[i][2])===box&&historyIndex[i][0]){latest={id:String(historyIndex[i][0]),date:String(historyIndex[i][1]||''),row:i+2};break;}}
+if(!latest){previous=null;previousRow=0;renderPrevious();return;}
+const values=(await readRef(historyRef('D'+latest.row+':'+columnName(HIST_COLUMNS)+latest.row)))[0]||[];
+const rows=emptyRows();for(let i=0;i<12;i++){rows[i].voltage=values[i*4]??'';rows[i].pValue=values[i*4+1]??'';rows[i].nValue=values[i*4+2]??'';rows[i].remark=values[i*4+3]??'';}
+previous={...latest,rows};previousRow=latest.row;renderPrevious();}
+function renderPrevious(){
+  const info=$('previousInfo'),tb=$('previousBody');tb.replaceChildren();
+  if(!previous){info.textContent='接続箱 '+currentBox+'：確定した点検履歴はまだありません。';controls();return;}
+  info.textContent='接続箱 '+currentBox+'｜前回記録: '+previous.date+'｜履歴行 '+previous.row;
+  for(const row of previous.rows){
+    const tr=document.createElement('tr');
+    for(const v of [row.port,row.voltage,row.pValue,row.nValue,row.remark]){
+      const td=document.createElement('td');td.textContent=v===''?'-':String(v);tr.appendChild(td);
     }
-    voiceProcessing=false;
-    announceAndListen();
-   };
-   // 音声認識終了イベントまで待機（出力音声をマイクが拾わないように）
-   pendingVoiceResult=handle;
-   if(!recognitionRunning){const work=pendingVoiceResult;pendingVoiceResult=null;work();}
-  };
-  recognition.onerror=e=>{
-   console.error('音声認識エラー',e.error,e.message);
-   if(!voiceMode)return;
-   if(e.error==='no-speech'||e.error==='aborted')return;
-   const reason=(e.error==='not-allowed'||e.error==='service-not-allowed')?'マイク許可を確認してください':e.error;
-   stopVoice('音声エラー: '+reason);
-  };
-  recognition.onend=()=>{
-   recognitionRunning=false;
-   if(pendingVoiceResult){const work=pendingVoiceResult;pendingVoiceResult=null;work();return;}
-   if(voiceMode&&!voiceProcessing){
-    // 無音・認識できなかった場合も同じ項目を再案内する
-    announceAndListen();
-   }
-  };
- }catch(e){reportError(e);recognition=null;}
+    const td=document.createElement('td'),btn=document.createElement('button');
+    btn.type='button';btn.className='secondary small copy-port-btn';btn.textContent='コピー';
+    btn.addEventListener('click',()=>copyFromPrevious(row.port));td.appendChild(btn);tr.appendChild(td);tb.appendChild(tr);
+  }
+  controls();
 }
-let pendingVoiceResult=null;
-micBtn.addEventListener('click',()=>{
- if(!recognition){setStatus('音声認識非対応');return;}
- if(voiceMode){stopVoice('音声入力を手動停止しました');return;}
- if(busy||!token)return;
- voicePhaseEnd=stepIndex<12?12:36;
- voiceMode=true;voiceProcessing=false;voiceSession++;
- setControls();
- announceAndListen();
-});
+// 前回から今回へ転記。作業用シートへも書き込み、再読込後も残す。
+async function copyFromPrevious(port=null){
+  if(busy||voiceActive||!previous)return;
+  const all=port===null;
+  const label=all?'No.1〜12の全測定値と備考':'No.'+port+'の測定値と備考';
+  if(!confirm('前回の'+label+'を今回の作業値へコピーします。今回入力済みの値は上書きされます。コピー後、実測値を必ず確認してください。続けますか？'))return;
+  const indices=all?Array.from({length:12},(_,i)=>i):[port-1];
+  const stamp=new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
+  const updates=indices.map(i=>({
+    range:a1('A'+rowNum(currentBox,i+1)+':G'+rowNum(currentBox,i+1)),
+    values:[[currentBox,i+1,previous.rows[i].voltage,previous.rows[i].pValue,previous.rows[i].nValue,stamp,previous.rows[i].remark||'']]
+  }));
+  busy=true;controls();
+  try{
+    await updateRanges(updates);
+    for(const i of indices){rowsCache[i]={...previous.rows[i],updatedAt:stamp};}
+    setStatus(label+'を今回欄にコピーしました。測定後に必要な値を修正してください。');
+  }catch(e){reportError(e);}finally{busy=false;render();}
+}
+$('copyAllBtn').addEventListener('click',()=>copyFromPrevious());
+async function loadBox(boxNo,resetStep=false){if(busy||voiceActive)return;const box=Math.min(MAX_BOX,Math.max(1,Math.trunc(Number(boxNo)||1)));busy=true;controls();setStatus('接続箱 '+box+' 読込中...');try{const start=rowNum(box,1);const values=await readRef(a1('A'+start+':G'+rowNum(box,12)));const rows=emptyRows();for(let i=0;i<12;i++){const cells=values[i]||[];if(cells.some(v=>v!==''&&v!==null&&v!==undefined)&&([cells[0],cells[1]].some(v=>v!==''&&v!==null&&v!==undefined))&&(Number(cells[0])!==box||Number(cells[1])!==i+1))throw Error('データ行 '+(start+i)+' が別の接続箱/端子番号です。');rows[i]={port:i+1,voltage:cells[2]??'',pValue:cells[3]??'',nValue:cells[4]??'',updatedAt:cells[5]??'',remark:cells[6]??''};}
+currentBox=box;if(resetStep)stepIndex=0;rowsCache=rows;await loadPrevious(box);savedRecordSignature=previous&&signature(previous.rows)===signature(rowsCache)?signature(rowsCache):null;setStatus('接続箱 '+box+' 準備完了');$('recordStatus').textContent='';}catch(e){reportError(e);}finally{busy=false;render();}}
+async function saveCurrent(rawVal){if(busy)return false;const val=String(rawVal).trim();if(!val||!Number.isFinite(Number(val))){setStatus('有効な数値を入力してください。');return false;}const st={...current()},box=currentBox,idx=stepIndex,num=Number(val);busy=true;controls();setStatus('保存中: 箱'+box+' '+st.label);let success=false;try{const row=rowNum(box,st.port),col={voltage:'C',pValue:'D',nValue:'E'}[st.field],stamp=new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});await updateRanges([{range:a1('A'+row+':B'+row),values:[[box,st.port]]},{range:a1(col+row),values:[[num]]},{range:a1('F'+row),values:[[stamp]]}]);const r=rowsCache[st.port-1];r[st.field]=num;r.updatedAt=stamp;if(stepIndex===idx&&currentBox===box&&stepIndex<STEPS.length-1)stepIndex++;setStatus('保存完了: 箱'+box+' '+st.label+' = '+num);success=true;}catch(e){reportError(e);}finally{busy=false;render();}return success;}
+async function saveRemark(){if(busy||voiceActive)return;const box=currentBox,port=current().port,remark=remarkInput.value;busy=true;controls();try{const row=rowNum(box,port),stamp=new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});await updateRanges([{range:a1('A'+row+':B'+row),values:[[box,port]]},{range:a1('F'+row+':G'+row),values:[[stamp,remark]]}]);rowsCache[port-1].remark=remark;rowsCache[port-1].updatedAt=stamp;setStatus('箱'+box+' No.'+port+' の備考を保存しました。');}catch(e){reportError(e);}finally{busy=false;render();}}
+function newRecordId(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'inspection-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
+let pendingRecord=null;
+async function recordInspection(){if(busy||voiceActive||countValues()!==36||signature(rowsCache)===savedRecordSignature)return;const box=currentBox,sig=signature(rowsCache);if(!confirm('箱'+box+'の36測定値と備考を、確定した点検結果として履歴へ追加しますか？'))return;busy=true;controls();$('recordStatus').textContent='点検結果を記録中...';try{
+// ネットワーク切断後の再試行では同じIDを照会し、重複を減らす。
+if(!pendingRecord||pendingRecord.box!==box||pendingRecord.sig!==sig)pendingRecord={box,sig,id:newRecordId()};
+await refreshIndex();const existing=historyIndex.some(r=>String(r[0])===pendingRecord.id);const date=new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
+if(!existing){const data=[pendingRecord.id,date,box,...snapshotRows(rowsCache)];const result=await api(valuePath(historyRef('A1:'+columnName(HIST_COLUMNS)))+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS','POST',{majorDimension:'ROWS',values:[data]});if(result.updates?.updatedRows!==1)throw Error('履歴の追記結果を確認できませんでした。');}
+await refreshIndex();await loadPrevious(box);
+// 履歴への確定保存が終わってから今回欄だけを初期化する。履歴は削除しない。
+savedRecordSignature=sig;pendingRecord=null;
+let cleared=false;
+try{
+  await api(valuePath(a1('C'+rowNum(box,1)+':G'+rowNum(box,12)))+':clear','POST',{});
+  rowsCache=emptyRows();stepIndex=0;savedRecordSignature=null;cleared=true;
+}catch(clearError){console.error('記録後の作業欄初期化エラー',clearError);}
+$('recordStatus').textContent=cleared?'✅ 記録完了。今回欄を自動で空欄にしました。前回結果として確認できます。':'✅ 履歴への記録は完了しましたが、作業欄の自動初期化に失敗しました。再記録せず、画面を再読込して内容を確認してください。';
+setStatus(cleared?'箱'+box+'を確定しました。次回測定用の入力欄は空欄です。':'履歴は確定済みです。今回欄の初期化だけ失敗しました。');
+}catch(e){reportError(e);$('recordStatus').textContent='記録処理に問題がありました。履歴シートも確認してください。再試行時は記録IDを照合します。';}finally{busy=false;render();}}
+// 音声案内は認識停止後に実行する。音声案内中はマイクを再開しない。
+function speechName(st){if(st.field==='voltage')return '電圧、ナンバー'+st.port;return 'ナンバー'+st.port+(st.field==='pValue'?'、ピー':'、エヌ');}
+function cancelVoice(message){voiceActive=false;voiceGeneration++;clearTimeout(voiceTimer);if('speechSynthesis' in window)speechSynthesis.cancel();try{if(recognition)recognition.abort();}catch(e){console.warn(e);}recognitionRunning=false;micBtn.textContent='🎤 音声';micBtn.classList.remove('recording');if(message)setStatus(message);controls();}
+function speak(text,generation,callback){if(!voiceActive||generation!==voiceGeneration)return;if(!('speechSynthesis' in window)){setTimeout(callback,250);return;}const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=1;u.volume=1;let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(voiceTimer);if(voiceActive&&generation===voiceGeneration)callback();};u.onend=finish;u.onerror=finish;speechSynthesis.cancel();speechSynthesis.speak(u);voiceTimer=setTimeout(finish,8000);}
+function announceNext(generation){if(!voiceActive||generation!==voiceGeneration)return;setStatus('次の測定：'+speechName(current()));speak(speechName(current()),generation,()=>{voiceTimer=setTimeout(()=>listen(generation),450);});}
+function listen(generation){if(!voiceActive||generation!==voiceGeneration||recognitionRunning||busy)return;voiceText=null;try{recognition.start();recognitionRunning=true;setStatus('音声入力待機：'+speechName(current()));}catch(e){cancelVoice('音声認識の再開に失敗しました。「音声」を押し直してください: '+e.message);}}
+function normalizeSpeech(s){return s.replace(/[０-９．－]/g,c=>({'．':'.','－':'-'})[c]||String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/(マイナス|負の)/g,'-').replace(/(点|てん)/g,'.').replace(/,/g,'');}
+async function acceptedSpeech(text,generation){if(!voiceActive||generation!==voiceGeneration)return;if(/戻る|やり直し/.test(text)){stepIndex=Math.max(stepIndex<12?0:12,stepIndex-1);render();announceNext(generation);return;}const m=text.match(/-?\d+(?:\.\d+)?/);if(!m){setStatus('数値を認識できません: '+text+'。もう一度話してください。');voiceTimer=setTimeout(()=>listen(generation),550);return;}const before=stepIndex;const ok=await saveCurrent(m[0]);if(!voiceActive||generation!==voiceGeneration)return;if(!ok){cancelVoice('保存失敗のため音声入力を停止しました。');return;}if(before===voiceEndStep-1){const msg=voiceEndStep===12?'電圧測定が完了しました':'絶縁抵抗測定が完了しました';speak(msg,generation,()=>cancelVoice(msg));return;}announceNext(generation);}
+function initSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){micBtn.title='音声認識非対応。手入力をご利用ください。';return;}recognition=new SR();recognition.lang='ja-JP';recognition.interimResults=false;recognition.continuous=false;recognition.onstart=()=>{recognitionRunning=true;};recognition.onresult=e=>{if(voiceActive)voiceText=normalizeSpeech(e.results[e.resultIndex][0].transcript);};recognition.onerror=e=>{if(!voiceActive)return;if(e.error==='no-speech'){voiceText='';return;}cancelVoice('音声エラー: '+e.error+'。必要に応じてマイク許可を確認してください。');};recognition.onend=()=>{recognitionRunning=false;if(!voiceActive)return;const gen=voiceGeneration;const text=voiceText;voiceText=null;if(text===null||text===''){voiceSilences++;if(voiceSilences>=3){cancelVoice('音声が認識されなかったため停止しました。再開は音声ボタンを押してください。');return;}voiceTimer=setTimeout(()=>listen(gen),600);return;}voiceSilences=0;acceptedSpeech(text,gen);};}
+micBtn.addEventListener('click',()=>{if(voiceActive){cancelVoice('音声入力を停止しました');return;}if(busy||!token)return;if(!recognition){setStatus('音声認識非対応');return;}voiceActive=true;voiceGeneration++;voiceSilences=0;voiceEndStep=stepIndex<12?12:36;micBtn.textContent='⏹ 停止';micBtn.classList.add('recording');controls();announceNext(voiceGeneration);});
 function configured(){return CONFIG.CLIENT_ID.endsWith('.apps.googleusercontent.com')&&!CONFIG.CLIENT_ID.startsWith('YOUR_')&&!!CONFIG.SPREADSHEET_ID&&!CONFIG.SPREADSHEET_ID.startsWith('YOUR_');}
-function authorize(){
- if(!configured()){setStatus('index.html の CLIENT_ID と SPREADSHEET_ID を設定してください。');return;}
- if(!(window.google&&google.accounts&&google.accounts.oauth2)){setStatus('Google認証ライブラリを読み込めません。通信状況を確認してください。');return;}
- if(!tokenClient){
-  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID,scope:SCOPE,callback:async response=>{
-   if(response.error){setStatus('認証失敗: '+response.error);return;}
-   token=response.access_token;tokenExpiry=Date.now()+Number(response.expires_in||3000)*1000;
-   $('loginStatus').textContent='接続済み';setControls();busy=true;setControls();setStatus('スプレッドシート確認中...');
-   try{await prepareSheet();}catch(e){busy=false;reportError(e);setControls();return;}
-   busy=false;await loadBox(currentBox,true);
-  }});
- }
- tokenClient.requestAccessToken({prompt:token?'':'consent'});
-}
+function authorize(){if(!configured()){setStatus('CLIENT_ID と SPREADSHEET_ID を設定してください。');return;}if(!(window.google&&google.accounts&&google.accounts.oauth2)){setStatus('Google認証ライブラリを読み込めません。');return;}if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID,scope:SCOPE,callback:async response=>{if(response.error){setStatus('認証失敗: '+response.error);return;}token=response.access_token;tokenExpiry=Date.now()+Number(response.expires_in||3000)*1000;$('loginStatus').textContent='接続済み';busy=true;controls();setStatus('点検履歴と作業シートを確認中...');try{await prepareSheet();}catch(e){busy=false;reportError(e);controls();return;}busy=false;await loadBox(currentBox,true);}});tokenClient.requestAccessToken({prompt:token?'':'consent'});}
 $('authBtn').addEventListener('click',authorize);
-$('reloadBtn').addEventListener('click',()=>loadBox(currentBox,false));
-$('prevBoxBtn').addEventListener('click',()=>loadBox(currentBox-1,true));
-$('nextBoxBtn').addEventListener('click',()=>loadBox(currentBox+1,true));
-boxSelect.addEventListener('change',()=>loadBox(boxSelect.value,true));
-$('jumpBtn').addEventListener('click',()=>{
- const v=prompt('接続箱番号 (1-500)',String(currentBox));
- if(v!==null){const n=Number(v);if(Number.isInteger(n)&&n>=1&&n<=500)loadBox(n,true);else setStatus('接続箱番号は1〜500の整数にしてください。');}
-});
-$('saveBtn').addEventListener('click',()=>{if(!voiceMode)saveCurrent(valInput.value);});
-valInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!voiceMode)saveCurrent(valInput.value);}});
-$('prevStepBtn').addEventListener('click',()=>{if(voiceMode)return;stepIndex=Math.max(0,stepIndex-1);renderAll();});
-$('phaseVBtn').addEventListener('click',()=>{if(voiceMode)return;stepIndex=0;renderAll();});
-$('phasePNBtn').addEventListener('click',()=>{if(voiceMode)return;stepIndex=12;renderAll();});
-$('clearBoxBtn').addEventListener('click',clearBox);
-initSpeech();renderAll();
-if(!configured())setStatus('初期設定が必要です：index.htmlの CLIENT_ID と SPREADSHEET_ID を設定してください。');
-</script>
-</body>
-</html>
+$('reloadBtn').addEventListener('click',async()=>{busy=true;controls();try{await refreshIndex();}catch(e){reportError(e);}finally{busy=false;}await loadBox(currentBox,false);});
+$('prevBoxBtn').addEventListener('click',()=>loadBox(currentBox-1,true));$('nextBoxBtn').addEventListener('click',()=>loadBox(currentBox+1,true));boxSelect.addEventListener('change',()=>loadBox(boxSelect.value,true));
+$('jumpBtn').addEventListener('click',()=>{const v=prompt('接続箱番号 (1-500)',String(currentBox));if(v!==null){const n=Number(v);if(Number.isInteger(n)&&n>=1&&n<=500)loadBox(n,true);else setStatus('接続箱番号は1〜500の整数で指定してください。');}});
+$('saveBtn').addEventListener('click',()=>saveCurrent(valInput.value));valInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveCurrent(valInput.value);}});$('saveRemarkBtn').addEventListener('click',saveRemark);
+$('prevStepBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=Math.max(0,stepIndex-1);render();});$('phaseVBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=0;render();});$('phasePNBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=12;render();});
+$('recordBtn').addEventListener('click',recordInspection);
+initSpeech();render();renderPrevious();if(!configured())setStatus('初期設定が必要です。');
+</script></body></html>
