@@ -27,7 +27,12 @@
  <div class="status" id="status" role="status" aria-live="polite">Googleに接続してください。</div>
 </section>
 <section class="card" id="previousCard"><h2 class="section-head">前回確定した点検結果</h2><div id="previousInfo" class="note">Googleに接続してください。</div><div class="utility-row" style="margin-bottom:10px"><button type="button" id="copyAllBtn" class="secondary small" disabled>前回測定結果を全件コピー</button></div><div class="previous"><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(MΩ)</th><th>N(MΩ)</th><th>備考</th><th>コピー</th></tr></thead><tbody id="previousBody"></tbody></table></div></div><p class="note">前回確定したデータを参考表示します。No.ごとの「コピー」または「全件コピー」で今回の入力欄へ転記できます。コピーした値は実測値ではないことに注意してください。</p></section>
-<section class="card" id="tableCard"><h2 class="section-head">今回の測定値（作業中）</h2><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(MΩ)</th><th>N(MΩ)</th><th>備考</th><th>更新</th></tr></thead><tbody id="tableBody"></tbody></table></div></section>
+<section class="card" id="tableCard"><h2 class="section-head">今回の測定値（作業中）</h2><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(MΩ)</th><th>N(MΩ)</th><th>備考</th><th>更新</th></tr></thead><tbody id="tableBody"></tbody></table></div>
+<div class="utility-row" style="margin-top:12px;justify-content:flex-end">
+<button id="clearWorkBtn" type="button" class="danger small" disabled>今回測定中の表を全体クリア</button>
+</div>
+<p class="note">現在選択している接続箱の作業中の測定値・備考のみを消去します。確定済みの点検履歴は消去されません。</p>
+</section>
 <section class="card"><h2 class="section-head">点検結果を確定・蓄積</h2><div class="record-grid"><div><div class="record-label" id="completionLabel">測定完了: 0 / 36</div><div class="record-sub" id="recordInfo">36項目すべての測定値が入力されると記録できます。</div></div><button id="recordBtn" type="button" disabled>📝 記録</button></div><div class="result" id="recordStatus" role="status" aria-live="polite"></div><p class="note">「記録」で36項目と備考を履歴シートへ確定保存し、今回の入力欄を自動で初期化します。コピー値が含まれる場合は実測・確認後に記録してください。前回の確定結果は残ります。</p></section>
 </main>
 <script>
@@ -53,7 +58,7 @@ function snapshotRows(rows){return rows.flatMap(r=>[r.voltage,r.pValue,r.nValue,
 function signature(rows){return JSON.stringify(snapshotRows(rows).map(x=>x===null?'':String(x)));}
 function setStatus(s){$('status').textContent=s;}
 function reportError(e){console.error(e);setStatus('エラー: '+String(e.message||e));}
-function controls(){const ok=!!token;const locked=busy||voiceActive;for(const id of ['prevBoxBtn','nextBoxBtn','boxSelect','jumpBtn','saveBtn','saveRemarkBtn','reloadBtn','phaseVBtn','phasePNBtn','prevStepBtn'])$(id).disabled=!ok||locked;valInput.disabled=!ok||locked;remarkInput.disabled=!ok||locked;micBtn.disabled=!ok||(!voiceActive&&busy)||!recognition;$('recordBtn').disabled=!ok||locked||countValues()!==36||signature(rowsCache)===savedRecordSignature;$('copyAllBtn').disabled=!ok||locked||!previous;for(const b of document.querySelectorAll('.copy-port-btn'))b.disabled=!ok||locked||!previous;}
+function controls(){const ok=!!token;const locked=busy||voiceActive;for(const id of ['prevBoxBtn','nextBoxBtn','boxSelect','jumpBtn','saveBtn','saveRemarkBtn','reloadBtn','phaseVBtn','phasePNBtn','prevStepBtn'])$(id).disabled=!ok||locked;valInput.disabled=!ok||locked;remarkInput.disabled=!ok||locked;micBtn.disabled=!ok||(!voiceActive&&busy)||!recognition;$('recordBtn').disabled=!ok||locked||countValues()!==36||signature(rowsCache)===savedRecordSignature;$('clearWorkBtn').disabled=!ok||locked;$('copyAllBtn').disabled=!ok||locked||!previous;for(const b of document.querySelectorAll('.copy-port-btn'))b.disabled=!ok||locked||!previous;}
 function render(){boxSelect.value=String(currentBox);const st=current();$('stepLabel').textContent='箱'+currentBox+'｜'+st.label;$('stepMeta').textContent=(stepIndex<12?'電圧':'P/N')+' ('+(stepIndex+1)+'/36)';const r=rowsCache[st.port-1];valInput.value=hasValue(r[st.field])?String(r[st.field]):'';remarkInput.value=r.remark||'';
 const grid=$('portsGrid');grid.replaceChildren();for(const row of rowsCache){const b=document.createElement('button');b.type='button';b.className='port-btn secondary'+(FIELDS.every(f=>hasValue(row[f]))?' done':'')+(row.port===st.port?' active':'');b.textContent=row.port;b.disabled=!token||busy||voiceActive;b.addEventListener('click',()=>jumpField(row.port,stepIndex<12?'voltage':'pValue'));grid.appendChild(b);}
 const tb=$('tableBody');tb.replaceChildren();for(const row of rowsCache){const tr=document.createElement('tr');if(row.port===st.port)tr.className='active';for(const [field,v] of [['port',row.port],['voltage',row.voltage],['pValue',row.pValue],['nValue',row.nValue],['remark',row.remark],['updatedAt',row.updatedAt]]){const td=document.createElement('td');td.textContent=v===''?'-':String(v);if(row.port===st.port&&field===st.field)td.className='current-cell';if(FIELDS.includes(field)){td.style.cursor='pointer';td.addEventListener('click',()=>jumpField(row.port,field));}tr.appendChild(td);}tb.appendChild(tr);}
@@ -140,6 +145,27 @@ async function saveCurrent(rawVal,focusAfter=false){if(busy)return false;const v
     if(success)valInput.select();
   }
 }return success;}
+/* 今回測定中の接続箱の作業欄だけを全消去する。履歴には触れない。 */
+async function clearWorkingTable(){
+  if(busy||voiceActive||!token)return;
+  const box=currentBox;
+  const message='接続箱 '+box+' の今回測定中の表を全体クリアしますか？\n\n対象：電圧・P/N測定値・備考・更新日時（No.1〜12）\n確定済みの点検履歴と前回結果は残ります。\n\nこの操作は元に戻せません。';
+  if(!confirm(message))return;
+  busy=true;
+  controls();
+  setStatus('接続箱 '+box+' の今回測定値を消去中...');
+  try{
+    const first=rowNum(box,1),last=rowNum(box,PORTS);
+    await api(valuePath(a1('C'+first+':G'+last))+':clear','POST',{});
+    rowsCache=emptyRows();
+    stepIndex=0;
+    pendingRecord=null;
+    savedRecordSignature=null;
+    $('recordStatus').textContent='';
+    setStatus('接続箱 '+box+' の今回測定中の表を全体クリアしました。点検履歴は保持しています。');
+  }catch(e){reportError(e);}
+  finally{busy=false;render();}
+}
 async function saveRemark(){if(busy||voiceActive)return;const box=currentBox,port=current().port,remark=remarkInput.value;busy=true;controls();try{const row=rowNum(box,port),stamp=new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});await updateRanges([{range:a1('A'+row+':B'+row),values:[[box,port]]},{range:a1('F'+row+':G'+row),values:[[stamp,remark]]}]);rowsCache[port-1].remark=remark;rowsCache[port-1].updatedAt=stamp;setStatus('箱'+box+' No.'+port+' の備考を保存しました。');}catch(e){reportError(e);}finally{busy=false;render();}}
 function newRecordId(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'inspection-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
 let pendingRecord=null;
@@ -178,5 +204,6 @@ $('jumpBtn').addEventListener('click',()=>{const v=prompt('接続箱番号 (1-50
 $('saveBtn').addEventListener('click',()=>saveCurrent(valInput.value,true));valInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveCurrent(valInput.value,true);}});$('saveRemarkBtn').addEventListener('click',saveRemark);
 $('prevStepBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=Math.max(0,stepIndex-1);render();});$('phaseVBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=0;render();});$('phasePNBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=12;render();});
 $('recordBtn').addEventListener('click',recordInspection);
+$('clearWorkBtn').addEventListener('click',clearWorkingTable);
 initSpeech();render();renderPrevious();if(!configured())setStatus('初期設定が必要です。');
 </script></body></html>
