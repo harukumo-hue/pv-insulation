@@ -97,7 +97,7 @@ const a1=range=>sheetRef(CONFIG.SHEET_TITLE,range);
 const historyRef=range=>sheetRef(CONFIG.HISTORY_TITLE,range);
 const apiBase=()=>`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(CONFIG.SPREADSHEET_ID)}`;
 function ensureToken(){if(!token||Date.now()>tokenExpiry-60000)throw Error('認証期限切れです。「Googleに接続」で再認証してください。');}
-async function api(path,method='GET',payload){ensureToken();const response=await fetch(apiBase()+path,{method,headers:{Authorization:'Bearer '+token,...(payload?{'Content-Type':'application/json'}:{})},body:payload?JSON.stringify(payload):undefined});const data=await response.json().catch(()=>({}));if(!response.ok){if(response.status===401){token='';$('loginStatus').textContent='再認証が必要';controls();}throw Error(`Google Sheets API ${response.status}: `+(data.error?.message||response.statusText));}return data;}
+async function api(path,method='GET',payload){ensureToken();const response=await fetch(apiBase()+path,{method,headers:{Authorization:'Bearer '+token,...(payload?{'Content-Type':'application/json'}:{})},body:payload?JSON.stringify(payload):undefined});const data=await response.json().catch(()=>({}));if(!response.ok){if(response.status===401){token='';$('loginStatus').textContent='再認証が必要';$('authBtn').textContent='Googleに再接続';controls();}throw Error(`Google Sheets API ${response.status}: `+(data.error?.message||response.statusText));}return data;}
 const valuePath=ref=>'/values/'+encodeURIComponent(ref);
 async function readRef(ref){return (await api(valuePath(ref)+'?valueRenderOption=UNFORMATTED_VALUE')).values||[];}
 async function updateRanges(data){return api('/values:batchUpdate','POST',{valueInputOption:'RAW',data});}
@@ -238,12 +238,29 @@ function cancelVoice(message){voiceActive=false;voiceGeneration++;clearTimeout(v
 function speak(text,generation,callback){if(!voiceActive||generation!==voiceGeneration)return;if(!('speechSynthesis' in window)){setTimeout(callback,250);return;}const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=1.3;u.volume=1;let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(voiceTimer);if(voiceActive&&generation===voiceGeneration)callback();};u.onend=finish;u.onerror=finish;speechSynthesis.cancel();speechSynthesis.speak(u);voiceTimer=setTimeout(finish,8000);}
 function announceNext(generation){if(!voiceActive||generation!==voiceGeneration)return;setStatus('次の測定：'+speechName(current()));speak(speechName(current()),generation,()=>{voiceTimer=setTimeout(()=>listen(generation),350);});}
 function listen(generation){if(!voiceActive||generation!==voiceGeneration||recognitionRunning||busy)return;voiceText=null;try{recognition.start();recognitionRunning=true;setStatus('音声入力待機：'+speechName(current()));}catch(e){cancelVoice('音声認識の再開に失敗しました。「音声」を押し直してください: '+e.message);}}
+// 音声認識で一桁が漢字・ひらがな・カタカナになった場合に数値へ補正
+function parseSingleDigitSpeech(text){
+  const t=String(text).normalize('NFKC').trim().replace(/[。!！?？、,\s]+$/g,'').trim();
+  const digits={
+    '零':0,'ゼロ':0,'ぜろ':0,
+    '一':1,'壱':1,'いち':1,'イチ':1,
+    '二':2,'弐':2,'に':2,'ニ':2,
+    '三':3,'参':3,'さん':3,'サン':3,
+    '四':4,'し':4,'シ':4,'よん':4,'ヨン':4,
+    '五':5,'ご':5,'ゴ':5,
+    '六':6,'ろく':6,'ロク':6,
+    '七':7,'しち':7,'シチ':7,'なな':7,'ナナ':7,
+    '八':8,'はち':8,'ハチ':8,
+    '九':9,'きゅう':9,'キュウ':9,'く':9,'ク':9
+  };
+  return Object.hasOwn(digits,t)?String(digits[t]):null;
+}
 function normalizeSpeech(s){return s.replace(/[０-９．－]/g,c=>({'．':'.','－':'-'})[c]||String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/(マイナス|負の)/g,'-').replace(/(点|てん)/g,'.').replace(/,/g,'');}
-async function acceptedSpeech(text,generation){if(!voiceActive||generation!==voiceGeneration)return;if(/戻る|やり直し/.test(text)){stepIndex=Math.max(stepIndex<12?0:12,stepIndex-1);render();announceNext(generation);return;}const m=text.match(/-?\d+(?:\.\d+)?/);if(!m){setStatus('数値を認識できません: '+text+'。もう一度話してください。');voiceTimer=setTimeout(()=>listen(generation),550);return;}const before=stepIndex;const ok=await saveCurrent(m[0]);if(!voiceActive||generation!==voiceGeneration)return;if(!ok){cancelVoice('保存失敗のため音声入力を停止しました。');return;}if(before===voiceEndStep-1){const msg=voiceEndStep===12?'電圧測定が完了しました':'絶縁抵抗測定が完了しました';speak(msg,generation,()=>cancelVoice(msg));return;}announceNext(generation);}
+async function acceptedSpeech(text,generation){if(!voiceActive||generation!==voiceGeneration)return;if(/戻る|やり直し/.test(text)){stepIndex=Math.max(stepIndex<12?0:12,stepIndex-1);render();announceNext(generation);return;}const m=text.match(/-?\d+(?:\.\d+)?/) || (parseSingleDigitSpeech(text)!==null?[parseSingleDigitSpeech(text)]:null);if(!m){setStatus('数値を認識できません: '+text+'。もう一度話してください。');voiceTimer=setTimeout(()=>listen(generation),550);return;}const before=stepIndex;const ok=await saveCurrent(m[0]);if(!voiceActive||generation!==voiceGeneration)return;if(!ok){cancelVoice('保存失敗のため音声入力を停止しました。');return;}if(before===voiceEndStep-1){const msg=voiceEndStep===12?'電圧測定が完了しました':'絶縁抵抗測定が完了しました';speak(msg,generation,()=>cancelVoice(msg));return;}announceNext(generation);}
 function initSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){micBtn.title='音声認識非対応。手入力をご利用ください。';return;}recognition=new SR();recognition.lang='ja-JP';recognition.interimResults=false;recognition.continuous=false;recognition.onstart=()=>{recognitionRunning=true;};recognition.onresult=e=>{if(voiceActive)voiceText=normalizeSpeech(e.results[e.resultIndex][0].transcript);};recognition.onerror=e=>{if(!voiceActive)return;if(e.error==='no-speech'){voiceText='';return;}cancelVoice('音声エラー: '+e.error+'。必要に応じてマイク許可を確認してください。');};recognition.onend=()=>{recognitionRunning=false;if(!voiceActive)return;const gen=voiceGeneration;const text=voiceText;voiceText=null;if(text===null||text===''){voiceSilences++;if(voiceSilences>=3){cancelVoice('音声が認識されなかったため停止しました。再開は音声ボタンを押してください。');return;}voiceTimer=setTimeout(()=>listen(gen),600);return;}voiceSilences=0;acceptedSpeech(text,gen);};}
 micBtn.addEventListener('click',()=>{if(voiceActive){cancelVoice('音声入力を停止しました');return;}if(busy||!token)return;if(!recognition){setStatus('音声認識非対応');return;}voiceActive=true;voiceGeneration++;voiceSilences=0;voiceEndStep=stepIndex<12?12:36;micBtn.textContent='⏹ 停止';micBtn.classList.add('recording');controls();announceNext(voiceGeneration);});
 function configured(){return CONFIG.CLIENT_ID.endsWith('.apps.googleusercontent.com')&&!CONFIG.CLIENT_ID.startsWith('YOUR_')&&!!CONFIG.SPREADSHEET_ID&&!CONFIG.SPREADSHEET_ID.startsWith('YOUR_');}
-function authorize(){if(!configured()){setStatus('CLIENT_ID と SPREADSHEET_ID を設定してください。');return;}if(!(window.google&&google.accounts&&google.accounts.oauth2)){setStatus('Google認証ライブラリを読み込めません。');return;}if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID,scope:SCOPE,callback:async response=>{if(response.error){setStatus('認証失敗: '+response.error);return;}token=response.access_token;tokenExpiry=Date.now()+Number(response.expires_in||3000)*1000;$('loginStatus').textContent='接続済み';busy=true;controls();setStatus('点検履歴と作業シートを確認中...');try{await prepareSheet();}catch(e){busy=false;reportError(e);controls();return;}busy=false;await loadBox(currentBox,true);}});tokenClient.requestAccessToken({prompt:token?'':'consent'});}
+function authorize(){if(!configured()){setStatus('CLIENT_ID と SPREADSHEET_ID を設定してください。');return;}if(!(window.google&&google.accounts&&google.accounts.oauth2)){setStatus('Google認証ライブラリを読み込めません。');return;}if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID,scope:SCOPE,callback:async response=>{if(response.error){setStatus('認証失敗: '+response.error);return;}token=response.access_token;tokenExpiry=Date.now()+Number(response.expires_in||3000)*1000;$('loginStatus').textContent='接続済み';$('authBtn').textContent='接続を更新';busy=true;controls();setStatus('点検履歴と作業シートを確認中...');try{await prepareSheet();}catch(e){busy=false;reportError(e);controls();return;}busy=false;await loadBox(currentBox,true);}});tokenClient.requestAccessToken({prompt:''});}
 $('authBtn').addEventListener('click',authorize);
 $('reloadBtn').addEventListener('click',async()=>{busy=true;controls();try{await refreshIndex();}catch(e){reportError(e);}finally{busy=false;}await loadBox(currentBox,false);});
 $('prevBoxBtn').addEventListener('click',()=>loadBox(currentBox-1,true));$('nextBoxBtn').addEventListener('click',()=>loadBox(currentBox+1,true));boxSelect.addEventListener('change',()=>loadBox(boxSelect.value,true));
@@ -255,5 +272,21 @@ valInput.addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'){
 $('prevStepBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=Math.max(0,stepIndex-1);render();});$('phaseVBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=0;render();});$('phasePNBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=12;render();});
 $('recordBtn').addEventListener('click',recordInspection);
 $('clearWorkBtn').addEventListener('click',clearWorkingTable);
+// トークンの有効期限を画面に反映（トークンの保存・無断の再認証はしない）
+function checkAuthExpiry(){
+  if(!token || busy || voiceActive) return;
+  if(Date.now() <= tokenExpiry-60000) return;
+  token='';
+  tokenExpiry=0;
+  $('loginStatus').textContent='認証期限切れ';
+  $('authBtn').textContent='Googleに再接続';
+  setStatus('Googleの認証期限が切れました。「Googleに再接続」を押してください。');
+  render();
+  renderPrevious();
+}
+setInterval(checkAuthExpiry,15000);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)checkAuthExpiry();
+});
 initSpeech();render();renderPrevious();if(!configured())setStatus('初期設定が必要です。');
 </script></body></html>
