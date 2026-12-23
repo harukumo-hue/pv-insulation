@@ -107,7 +107,38 @@ if(field==='remark'){
 tr.appendChild(td);}tb.appendChild(tr);}
 const count=countValues();$('completionLabel').textContent='測定完了: '+count+' / 36';$('recordInfo').textContent=count!==36?'未入力が '+(36-count)+' 項目あります。':'全36項目入力済み。'+(signature(rowsCache)===savedRecordSignature?'この内容は記録済みです。':'「記録」で点検履歴に確定保存できます。');controls();}
 function jumpField(port,field){if(busy||voiceActive)return;const i=STEPS.findIndex(s=>s.port===Number(port)&&s.field===field);if(i>=0){stepIndex=i;render();}}
-for(let i=1;i<=MAX_BOX;i++){const o=document.createElement('option');o.value=String(i);o.textContent='箱 '+i+' / '+MAX_BOX;boxSelect.appendChild(o);}
+/* 接続箱エリア判定 */
+function getBoxArea(no){
+
+  if(no <= 59)  return 'A';
+  if(no <= 117) return 'B';
+  if(no <= 176) return 'C';
+  if(no <= 235) return 'D';
+  if(no <= 294) return 'E';
+  if(no <= 353) return 'F';
+  if(no <= 471) return 'G';
+
+  return 'H';
+}
+
+/* 接続箱番号の選択リスト */
+
+for(let i=1;i<=MAX_BOX;i++){
+
+  const o = document.createElement('option');
+
+  o.value = String(i);
+
+  const area = getBoxArea(i);
+
+  const no = String(i).padStart(2,'0');
+
+  o.textContent =
+    '箱' + area + ' ' + no + '/' + MAX_BOX;
+
+  boxSelect.appendChild(o);
+
+}
 function toggle(id,btn){const c=$(id);c.classList.toggle('hidden');$(btn).textContent=c.classList.contains('hidden')?(id==='tableCard'?'表を表示':'前回測定結果の表を表示'):(id==='tableCard'?'表を隠す':'前回測定結果の表を隠す');}
 $('toggleTableBtn').addEventListener('click',()=>toggle('tableCard','toggleTableBtn'));
 $('togglePrevBtn').addEventListener('click',()=>toggle('previousCard','togglePrevBtn'));
