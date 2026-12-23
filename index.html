@@ -7,7 +7,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--bg:#f3f5f7;--card:#fff;--border:#cfd7df;--accent:#0969da;--soft:#ddf4ff;--text:#1f2328;--muted:#57606a;--ok:#dafbe1;--oktext:#116329;--danger:#cf222e}
-*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif}#app{max-width:900px;margin:auto;padding:12px}.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}button{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:12px;min-height:50px;padding:9px;font-weight:800;font-size:16px;cursor:pointer;touch-action:manipulation;min-width:0;overflow-wrap:anywhere}button:disabled{opacity:.5;cursor:not-allowed}button.secondary{background:white;color:var(--text);border-color:var(--border)}button.danger,button.recording{background:var(--danger);border-color:var(--danger)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e68a00;outline-offset:2px}.auth-row,.utility-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.auth-row button{min-height:42px;font-size:15px}.note{color:var(--muted);font-size:13px;line-height:1.6;margin:10px 0}.box-bar{display:grid;grid-template-columns:54px minmax(0,1fr) 54px 64px;gap:8px;align-items:center}.box-select{width:100%;height:54px;min-width:0;font-size:18px;font-weight:800;text-align:center;border:2px solid #8c959f;border-radius:12px;background:#fff;color:var(--text)}.banner{background:var(--soft);border:1px solid #54aeff;border-radius:12px;padding:12px 14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.step-label{font-size:23px;font-weight:900;color:var(--accent)}.step-meta{font-size:14px;font-weight:700;color:var(--muted)}.input-wrap{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;margin-top:10px}.val-input{width:100%;min-height:64px;font-size:28px;font-weight:800;padding:10px 14px;border:3px solid var(--accent);border-radius:12px;background:#fff;color:var(--text)}.btn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ports-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}.port-btn{min-height:35px;font-size:16px;padding:0;border-radius:4px}.port-btn.done{background:var(--ok);color:var(--oktext);border-color:#4ac26b}.port-btn.active{outline:3px solid var(--accent)}.status{font-size:15px;color:var(--muted);margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:2em}.table-wrap{width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #eaeef2;padding:9px 6px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:center}tr.active{background:var(--soft)}td.current-cell{outline:2px solid var(--accent);font-weight:800}.hidden{display:none}.remarks{width:100%;min-height:78px;resize:vertical;border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit}.section-head{font-size:19px;font-weight:800;margin:0 0 10px}.record-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}.record-label{font-weight:750}.record-sub{font-size:13px;color:var(--muted);margin:4px 0}.previous{background:#f6faff;border:1px solid #b6d7ff;border-radius:10px;padding:10px}.previous table{font-size:13px}.previous th,.previous td{padding:7px 5px}.result{font-size:14px;margin-top:8px;white-space:pre-wrap}.small{font-size:13px;min-height:38px}.badge{background:var(--ok);color:var(--oktext);border-radius:8px;padding:4px 8px;font-size:13px;font-weight:800}@media(max-width:380px){.box-bar{grid-template-columns:40px minmax(0,1fr) 40px 50px;gap:4px}.box-bar button{padding:4px;font-size:14px}.box-select{font-size:15px}.step-label{font-size:19px}}
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif}#app{max-width:900px;margin:auto;padding:12px}.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}button{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:12px;min-height:50px;padding:9px;font-weight:800;font-size:16px;cursor:pointer;touch-action:manipulation;min-width:0;overflow-wrap:anywhere}button:disabled{opacity:.5;cursor:not-allowed}button.secondary{background:white;color:var(--text);border-color:var(--border)}button.danger,button.recording{background:var(--danger);border-color:var(--danger)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e68a00;outline-offset:2px}.auth-row,.utility-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.auth-row button{min-height:42px;font-size:15px}.note{color:var(--muted);font-size:13px;line-height:1.6;margin:10px 0}.box-bar{display:grid;grid-template-columns:54px minmax(0,1fr) 54px 64px;gap:8px;align-items:center}.box-select{width:100%;height:54px;min-width:0;font-size:18px;font-weight:800;text-align:center;border:2px solid #8c959f;border-radius:12px;background:#fff;color:var(--text)}.banner{background:var(--soft);border:1px solid #54aeff;border-radius:12px;padding:12px 14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.step-label{font-size:23px;font-weight:900;color:var(--accent)}.step-meta{font-size:14px;font-weight:700;color:var(--muted)}.input-wrap{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;margin-top:10px}.val-input{width:100%;min-height:64px;font-size:28px;font-weight:800;padding:10px 14px;border:3px solid var(--accent);border-radius:12px;background:#fff;color:var(--text)}.btn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ports-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}.port-btn{min-height:35px;font-size:16px;padding:0;border-radius:4px}.port-btn.done{background:var(--ok);color:var(--oktext);border-color:#4ac26b}.port-btn.active{outline:3px solid var(--accent)}.status{font-size:15px;color:var(--muted);margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:2em}.table-wrap{width:100%;overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #eaeef2;padding:9px 6px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:center}tr.active{background:var(--soft)}td.current-cell{outline:2px solid var(--accent);font-weight:800}.hidden{display:none}.remark-cell-input{width:180px;min-height:42px;padding:7px 8px;resize:vertical;border:1px solid var(--border);border-radius:8px;font:inherit;background:#fff;color:var(--text);white-space:pre-wrap;display:block}.remark-cell-input:disabled{background:#f1f3f5;opacity:.65}.remark-cell{white-space:normal;text-align:left}.section-head{font-size:19px;font-weight:800;margin:0 0 10px}.record-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}.record-label{font-weight:750}.record-sub{font-size:13px;color:var(--muted);margin:4px 0}.previous{background:#f6faff;border:1px solid #b6d7ff;border-radius:10px;padding:10px}.previous table{font-size:13px}.previous th,.previous td{padding:7px 5px}.result{font-size:14px;margin-top:8px;white-space:pre-wrap}.small{font-size:13px;min-height:38px}.badge{background:var(--ok);color:var(--oktext);border-radius:8px;padding:4px 8px;font-size:13px;font-weight:800}@media(max-width:380px){.box-bar{grid-template-columns:40px minmax(0,1fr) 40px 50px;gap:4px}.box-bar button{padding:4px;font-size:14px}.box-select{font-size:15px}.step-label{font-size:19px}}
 </style>
 </head>
 <body><main id="app">
@@ -22,12 +22,10 @@
  <div class="input-wrap"><input id="valInput" class="val-input" type="number" inputmode="decimal" enterkeyhint="done" step="any" placeholder="数値" aria-label="測定値"><button id="saveBtn" type="button">確定</button></div>
  <div class="btn-row"><button id="micBtn" type="button">🎤 音声</button><button id="prevStepBtn" class="secondary" type="button">← 戻る</button><button id="phaseVBtn" class="secondary" type="button">電圧1-12</button><button id="phasePNBtn" class="secondary" type="button">P/N順</button></div>
  <div class="ports-grid" id="portsGrid"></div>
- <p class="note" style="margin-bottom:4px">選択中のNo.の備考</p><textarea id="remarkInput" class="remarks" placeholder="例：No.3 P側低下、再確認" aria-label="備考"></textarea>
- <div class="utility-row" style="margin-top:8px"><button id="saveRemarkBtn" type="button" class="secondary small">備考保存</button></div>
  <div class="status" id="status" role="status" aria-live="polite">Googleに接続してください。</div>
 </section>
 <section class="card" id="previousCard"><h2 class="section-head">前回確定した点検結果</h2><div id="previousInfo" class="note">Googleに接続してください。</div><div class="utility-row" style="margin-bottom:10px"><button type="button" id="copyAllBtn" class="secondary small" disabled>前回測定結果を全件コピー</button></div><div class="previous"><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(MΩ)</th><th>N(MΩ)</th><th>備考</th><th>コピー</th></tr></thead><tbody id="previousBody"></tbody></table></div></div><p class="note">前回確定したデータを参考表示します。No.ごとの「コピー」または「全件コピー」で今回の入力欄へ転記できます。コピーした値は実測値ではないことに注意してください。</p></section>
-<section class="card" id="tableCard"><h2 class="section-head">今回の測定値（作業中）</h2><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(MΩ)</th><th>N(MΩ)</th><th>備考</th><th>更新</th></tr></thead><tbody id="tableBody"></tbody></table></div>
+<section class="card" id="tableCard"><h2 class="section-head">今回の測定値（作業中）</h2><p class="note">備考欄を直接編集できます。入力後、欄の外をタップするとGoogle Sheetsに自動保存されます。</p><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(MΩ)</th><th>N(MΩ)</th><th>備考</th><th>更新</th></tr></thead><tbody id="tableBody"></tbody></table></div>
 <div class="utility-row" style="margin-top:12px;justify-content:flex-end">
 <button id="clearWorkBtn" type="button" class="danger small" disabled>今回測定中の表を全体クリア</button>
 </div>
@@ -44,7 +42,7 @@ const STEPS=[];
 for(let i=1;i<=PORTS;i++)STEPS.push({port:i,field:'voltage',label:'電圧 No.'+i});
 for(let i=1;i<=PORTS;i++){STEPS.push({port:i,field:'pValue',label:'No.'+i+' P'});STEPS.push({port:i,field:'nValue',label:'No.'+i+' N'});}
 const $=id=>document.getElementById(id);
-const boxSelect=$('boxSelect'),valInput=$('valInput'),micBtn=$('micBtn'),remarkInput=$('remarkInput');
+const boxSelect=$('boxSelect'),valInput=$('valInput'),micBtn=$('micBtn');
 let currentBox=1,stepIndex=0,rowsCache=[],token='',tokenExpiry=0,tokenClient=null,busy=false,recognition=null;
 let previous=null,previousRow=0,historyIndex=[],historyNextRow=2;
 let voiceActive=false,recognitionRunning=false,voiceText=null,voiceEndStep=12,voiceGeneration=0,voiceTimer=0,voiceSilences=0;
@@ -58,10 +56,35 @@ function snapshotRows(rows){return rows.flatMap(r=>[r.voltage,r.pValue,r.nValue,
 function signature(rows){return JSON.stringify(snapshotRows(rows).map(x=>x===null?'':String(x)));}
 function setStatus(s){$('status').textContent=s;}
 function reportError(e){console.error(e);setStatus('エラー: '+String(e.message||e));}
-function controls(){const ok=!!token;const locked=busy||voiceActive;for(const id of ['prevBoxBtn','nextBoxBtn','boxSelect','jumpBtn','saveBtn','saveRemarkBtn','reloadBtn','phaseVBtn','phasePNBtn','prevStepBtn'])$(id).disabled=!ok||locked;valInput.disabled=!ok||locked;remarkInput.disabled=!ok||locked;micBtn.disabled=!ok||(!voiceActive&&busy)||!recognition;$('recordBtn').disabled=!ok||locked||countValues()!==36||signature(rowsCache)===savedRecordSignature;$('clearWorkBtn').disabled=!ok||locked;$('copyAllBtn').disabled=!ok||locked||!previous;for(const b of document.querySelectorAll('.copy-port-btn'))b.disabled=!ok||locked||!previous;}
-function render(){boxSelect.value=String(currentBox);const st=current();$('stepLabel').textContent='箱'+currentBox+'｜'+st.label;$('stepMeta').textContent=(stepIndex<12?'電圧':'P/N')+' ('+(stepIndex+1)+'/36)';const r=rowsCache[st.port-1];valInput.value=hasValue(r[st.field])?String(r[st.field]):'';remarkInput.value=r.remark||'';
+function controls(){const ok=!!token;const locked=busy||voiceActive;for(const id of ['prevBoxBtn','nextBoxBtn','boxSelect','jumpBtn','saveBtn','reloadBtn','phaseVBtn','phasePNBtn','prevStepBtn'])$(id).disabled=!ok||locked;valInput.disabled=!ok||locked;for(const el of document.querySelectorAll('.remark-cell-input'))el.disabled=!ok||locked;micBtn.disabled=!ok||(!voiceActive&&busy)||!recognition;$('recordBtn').disabled=!ok||locked||countValues()!==36||signature(rowsCache)===savedRecordSignature;$('clearWorkBtn').disabled=!ok||locked;$('copyAllBtn').disabled=!ok||locked||!previous;for(const b of document.querySelectorAll('.copy-port-btn'))b.disabled=!ok||locked||!previous;}
+function render(){boxSelect.value=String(currentBox);const st=current();$('stepLabel').textContent='箱'+currentBox+'｜'+st.label;$('stepMeta').textContent=(stepIndex<12?'電圧':'P/N')+' ('+(stepIndex+1)+'/36)';const r=rowsCache[st.port-1];valInput.value=hasValue(r[st.field])?String(r[st.field]):'';
 const grid=$('portsGrid');grid.replaceChildren();for(const row of rowsCache){const b=document.createElement('button');b.type='button';b.className='port-btn secondary'+(FIELDS.every(f=>hasValue(row[f]))?' done':'')+(row.port===st.port?' active':'');b.textContent=row.port;b.disabled=!token||busy||voiceActive;b.addEventListener('click',()=>jumpField(row.port,stepIndex<12?'voltage':'pValue'));grid.appendChild(b);}
-const tb=$('tableBody');tb.replaceChildren();for(const row of rowsCache){const tr=document.createElement('tr');if(row.port===st.port)tr.className='active';for(const [field,v] of [['port',row.port],['voltage',row.voltage],['pValue',row.pValue],['nValue',row.nValue],['remark',row.remark],['updatedAt',row.updatedAt]]){const td=document.createElement('td');td.textContent=v===''?'-':String(v);if(row.port===st.port&&field===st.field)td.className='current-cell';if(FIELDS.includes(field)){td.style.cursor='pointer';td.addEventListener('click',()=>jumpField(row.port,field));}tr.appendChild(td);}tb.appendChild(tr);}
+const tb=$('tableBody');tb.replaceChildren();for(const row of rowsCache){const tr=document.createElement('tr');if(row.port===st.port)tr.className='active';for(const [field,v] of [['port',row.port],['voltage',row.voltage],['pValue',row.pValue],['nValue',row.nValue],['remark',row.remark],['updatedAt',row.updatedAt]]){const td=document.createElement('td');
+if(field==='remark'){
+  td.className='remark-cell';
+  const editor=document.createElement('textarea');
+  editor.className='remark-cell-input'; editor.rows=2;
+  editor.value=String(v??'');
+  editor.placeholder='備考を入力';
+  editor.setAttribute('aria-label','No.'+row.port+'の備考');
+  editor.addEventListener('blur',()=>{
+    if(editor.value!==String(row.remark??''))saveRemarkAt(row.port,editor.value);
+  });
+  editor.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){
+      e.preventDefault();editor.blur();
+    }
+  });
+  td.appendChild(editor);
+}else{
+  td.textContent=v===''?'-':String(v);
+  if(row.port===st.port&&field===st.field)td.className='current-cell';
+  if(FIELDS.includes(field)){
+    td.style.cursor='pointer';
+    td.addEventListener('click',()=>jumpField(row.port,field));
+  }
+}
+tr.appendChild(td);}tb.appendChild(tr);}
 const count=countValues();$('completionLabel').textContent='測定完了: '+count+' / 36';$('recordInfo').textContent=count!==36?'未入力が '+(36-count)+' 項目あります。':'全36項目入力済み。'+(signature(rowsCache)===savedRecordSignature?'この内容は記録済みです。':'「記録」で点検履歴に確定保存できます。');controls();}
 function jumpField(port,field){if(busy||voiceActive)return;const i=STEPS.findIndex(s=>s.port===Number(port)&&s.field===field);if(i>=0){stepIndex=i;render();}}
 for(let i=1;i<=MAX_BOX;i++){const o=document.createElement('option');o.value=String(i);o.textContent='箱 '+i+' / '+MAX_BOX;boxSelect.appendChild(o);}
@@ -138,7 +161,7 @@ async function saveCurrent(rawVal,focusAfter=false){if(busy)return false;const v
   busy=false;
   render();
   if(focusAfter && !voiceActive){
-    if(document.activeElement===remarkInput)remarkInput.blur();
+    
     valInput.focus({preventScroll:true});
     if(success)valInput.select();
   }
@@ -172,7 +195,28 @@ async function clearWorkingTable(){
   }catch(e){reportError(e);}
   finally{busy=false;render();}
 }
-async function saveRemark(){if(busy||voiceActive)return;const box=currentBox,port=current().port,remark=remarkInput.value;busy=true;controls();try{const row=rowNum(box,port),stamp=new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});await updateRanges([{range:a1('A'+row+':B'+row),values:[[box,port]]},{range:a1('F'+row+':G'+row),values:[[stamp,remark]]}]);rowsCache[port-1].remark=remark;rowsCache[port-1].updatedAt=stamp;setStatus('箱'+box+' No.'+port+' の備考を保存しました。');}catch(e){reportError(e);}finally{busy=false;render();}}
+async function saveRemarkAt(port,remark){
+  if(busy||voiceActive||!token){
+    setStatus('備考の保存ができません。音声入力や保存処理の終了後に再入力してください。');
+    return false;
+  }
+  const box=currentBox, prior=String(rowsCache[port-1]?.remark??'');
+  if(remark===prior)return true;
+  busy=true;controls();
+  try{
+    const row=rowNum(box,port);
+    const stamp=new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
+    await updateRanges([
+      {range:a1('A'+row+':B'+row),values:[[box,port]]},
+      {range:a1('F'+row+':G'+row),values:[[stamp,remark]]}
+    ]);
+    rowsCache[port-1].remark=remark;
+    rowsCache[port-1].updatedAt=stamp;
+    setStatus('箱'+box+' No.'+port+' の備考を保存しました。');
+    return true;
+  }catch(e){reportError(e);return false;}
+  finally{busy=false;render();}
+}
 function newRecordId(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'inspection-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
 let pendingRecord=null;
 async function recordInspection(){if(busy||voiceActive||countValues()!==36||signature(rowsCache)===savedRecordSignature)return;const box=currentBox,sig=signature(rowsCache);if(!confirm('箱'+box+'の36測定値と備考を、確定した点検結果として履歴へ追加しますか？'))return;busy=true;controls();$('recordStatus').textContent='点検結果を記録中...';try{
@@ -207,7 +251,7 @@ $('jumpBtn').addEventListener('click',()=>{const v=prompt('接続箱番号 (1-50
 $('saveBtn').addEventListener('click',submitManualValue);
 valInput.addEventListener('keydown',e=>{if(e.key==='Enter'||e.keyCode===13){e.preventDefault();e.stopPropagation();submitManualValue();}});
 valInput.addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'){e.preventDefault();submitManualValue();}});
-$('saveRemarkBtn').addEventListener('click',saveRemark);
+
 $('prevStepBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=Math.max(0,stepIndex-1);render();});$('phaseVBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=0;render();});$('phasePNBtn').addEventListener('click',()=>{if(busy||voiceActive)return;stepIndex=12;render();});
 $('recordBtn').addEventListener('click',recordInspection);
 $('clearWorkBtn').addEventListener('click',clearWorkingTable);
