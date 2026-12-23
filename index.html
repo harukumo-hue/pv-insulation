@@ -160,10 +160,14 @@ currentBox=box;if(resetStep)stepIndex=0;rowsCache=rows;await loadPrevious(box);s
 async function saveCurrent(rawVal,focusAfter=false){if(busy)return false;const val=String(rawVal).trim();if(!val||!Number.isFinite(Number(val))){setStatus('有効な数値を入力してください。');return false;}const st={...current()},box=currentBox,idx=stepIndex,num=Number(val);busy=true;controls();setStatus('保存中: 箱'+box+' '+st.label);let success=false;try{const row=rowNum(box,st.port),col={voltage:'C',pValue:'D',nValue:'E'}[st.field],stamp=new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});await updateRanges([{range:a1('A'+row+':B'+row),values:[[box,st.port]]},{range:a1(col+row),values:[[num]]},{range:a1('F'+row),values:[[stamp]]}]);const r=rowsCache[st.port-1];r[st.field]=num;r.updatedAt=stamp;if(stepIndex===idx&&currentBox===box&&stepIndex<STEPS.length-1)stepIndex++;setStatus('保存完了: 箱'+box+' '+st.label+' = '+num);success=true;}catch(e){reportError(e);}finally{
   busy=false;
   render();
+  // 測定値保存後は備考ではなく必ず数値入力欄へ戻す。
+  // DOMの再描画を終えてからフォーカスし、type=number非対応のselect()は呼ばない。
   if(focusAfter && !voiceActive){
-    
-    valInput.focus({preventScroll:true});
-    if(success)valInput.select();
+    requestAnimationFrame(()=>{
+      if(!busy && !voiceActive && !valInput.disabled){
+        valInput.focus({preventScroll:true});
+      }
+    });
   }
 }return success;}
 async function submitManualValue(){
