@@ -103,7 +103,8 @@ async function readRef(ref){return (await api(valuePath(ref)+'?valueRenderOption
 async function updateRanges(data){return api('/values:batchUpdate','POST',{valueInputOption:'RAW',data});}
 function columnName(index){let s='';while(index>0){index--;s=String.fromCharCode(65+index%26)+s;index=Math.floor(index/26);}return s;}
 const HIST_COLUMNS=3+PORTS*4;
-const HISTORY_HEADERS=['記録ID','点検日時','接続箱',...Array.from({length:PORTS},(_,i)=>[`No.${i+1} 電圧(V)`,`No.${i+1} P(MΩ)`,`No.${i+1} N(MΩ)`,`No.${i+1} 備考`]).flat()];
+const HISTORY_HEADERS=['記録ID','点検日時','接続箱',...Array.from({length:PORTS},(_,i)=>`電圧 No.${i+1} (V)`),...Array.from({length:PORTS},(_,i)=>`P No.${i+1} (MΩ)`),...Array.from({length:PORTS},(_,i)=>`N No.${i+1} (MΩ)`),...Array.from({length:PORTS},(_,i)=>`備考 No.${i+1}`)];
+function groupedRows(rows){return [...rows.map(r=>r.voltage),...rows.map(r=>r.pValue),...rows.map(r=>r.nValue),...rows.map(r=>r.remark||'')];}
 async function prepareSheet(){const meta=await api('?fields=sheets(properties(sheetId,title,gridProperties(rowCount,columnCount)))');const sheets=meta.sheets||[];
 async function ensureSheet(title,rows,cols){const found=sheets.find(s=>s.properties?.title===title);if(!found){await api(':batchUpdate','POST',{requests:[{addSheet:{properties:{title,gridProperties:{rowCount:rows,columnCount:cols}}}}]});return;}const p=found.properties;const nrows=Math.max(rows,p.gridProperties?.rowCount||0),ncols=Math.max(cols,p.gridProperties?.columnCount||0);if((p.gridProperties?.rowCount||0)<rows||(p.gridProperties?.columnCount||0)<cols){await api(':batchUpdate','POST',{requests:[{updateSheetProperties:{properties:{sheetId:p.sheetId,gridProperties:{rowCount:nrows,columnCount:ncols}},fields:'gridProperties.rowCount,gridProperties.columnCount'}}]});}}
 await ensureSheet(CONFIG.SHEET_TITLE,ROWS_REQUIRED,7);await ensureSheet(CONFIG.HISTORY_TITLE,100,HIST_COLUMNS);
@@ -119,7 +120,7 @@ const rowNum=(box,port)=>2+(box-1)*PORTS+(port-1);
 async function loadPrevious(box){let latest=null;for(let i=historyIndex.length-1;i>=0;i--){if(Number(historyIndex[i][2])===box&&historyIndex[i][0]){latest={id:String(historyIndex[i][0]),date:String(historyIndex[i][1]||''),row:i+2};break;}}
 if(!latest){previous=null;previousRow=0;renderPrevious();return;}
 const values=(await readRef(historyRef('D'+latest.row+':'+columnName(HIST_COLUMNS)+latest.row)))[0]||[];
-const rows=emptyRows();for(let i=0;i<12;i++){rows[i].voltage=values[i*4]??'';rows[i].pValue=values[i*4+1]??'';rows[i].nValue=values[i*4+2]??'';rows[i].remark=values[i*4+3]??'';}
+const rows=emptyRows();for(let i=0;i<12;i++){rows[i].voltage=values[i]??'';rows[i].pValue=values[PORTS+i]??'';rows[i].nValue=values[PORTS*2+i]??'';rows[i].remark=values[PORTS*3+i]??'';}
 previous={...latest,rows};previousRow=latest.row;renderPrevious();}
 function renderPrevious(){
   const info=$('previousInfo'),tb=$('previousBody');tb.replaceChildren();
@@ -226,7 +227,7 @@ let pendingRecord=null;
 async function recordInspection(){if(busy||voiceActive||countValues()!==36||signature(rowsCache)===savedRecordSignature)return;const box=currentBox,sig=signature(rowsCache);if(!confirm('箱'+box+'の36測定値と備考を、確定した点検結果として履歴へ追加しますか？'))return;busy=true;controls();$('recordStatus').textContent='点検結果を記録中...';try{
 if(!pendingRecord||pendingRecord.box!==box||pendingRecord.sig!==sig)pendingRecord={box,sig,id:newRecordId()};
 await refreshIndex();const existing=historyIndex.some(r=>String(r[0])===pendingRecord.id);const date=new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
-if(!existing){const data=[pendingRecord.id,date,box,...snapshotRows(rowsCache)];const result=await api(valuePath(historyRef('A1:'+columnName(HIST_COLUMNS)))+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS','POST',{majorDimension:'ROWS',values:[data]});if(result.updates?.updatedRows!==1)throw Error('履歴の追記結果を確認できませんでした。');}
+if(!existing){const data=[pendingRecord.id,date,box,...groupedRows(rowsCache)];const result=await api(valuePath(historyRef('A1:'+columnName(HIST_COLUMNS)))+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS','POST',{majorDimension:'ROWS',values:[data]});if(result.updates?.updatedRows!==1)throw Error('履歴の追記結果を確認できませんでした。');}
 await refreshIndex();await loadPrevious(box);
 savedRecordSignature=sig;pendingRecord=null;
 let cleared=false;
