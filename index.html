@@ -54,6 +54,33 @@
 <section class="card"><h2 class="section-head">点検結果を確定・蓄積</h2><div class="record-grid"><div><div class="record-label" id="completionLabel">測定完了: 0 / 36</div><div class="record-sub" id="recordInfo">36項目すべての測定値が入力されると記録できます。</div></div><button id="recordBtn" type="button" disabled>📝 記録</button></div><div class="result" id="recordStatus" role="status" aria-live="polite"></div><p class="note">「記録」で36項目と備考を履歴シートへ確定保存し、今回の入力欄を自動で初期化します。コピー値が含まれる場合は実測・確認後に記録してください。前回の確定結果は残ります。</p></section>
 </main>
 <script>
+/* 認識した数値を音声で復唱 */
+
+function repeatNumber(value, callback) {
+
+  const utterance =
+    new SpeechSynthesisUtterance(String(value));
+
+  utterance.lang = 'ja-JP';
+
+  // 復唱速度
+  utterance.rate = 2.0;
+
+  utterance.pitch = 1.0;
+  utterance.volume = 1.0;
+
+  utterance.onend = () => {
+    if(callback) callback();
+  };
+
+  utterance.onerror = () => {
+    if(callback) callback();
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+  
 'use strict';
 const CONFIG={CLIENT_ID:'184230879570-4uq8htvi0eoh7o8i7fto7o3vjkhcoqf1.apps.googleusercontent.com',SPREADSHEET_ID:'1c7upbRvMi0DLBPInluTxC1onak4qx2ty0gPaQQ71U9Y',SHEET_TITLE:'PV測定データ',HISTORY_TITLE:'PV点検履歴'};
 const MAX_BOX=500,PORTS=12,ROWS_REQUIRED=1+MAX_BOX*PORTS,SCOPE='https://www.googleapis.com/auth/spreadsheets';
@@ -313,7 +340,29 @@ function parseSingleDigitSpeech(text){
 }
 function normalizeSpeech(s){return s.replace(/[０-９．－]/g,c=>({'．':'.','－':'-'})[c]||String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/(マイナス|負の)/g,'-').replace(/(点|てん)/g,'.').replace(/,/g,'');}
 async function acceptedSpeech(text,generation){if(!voiceActive||generation!==voiceGeneration)return;if(/戻る|やり直し/.test(text)){stepIndex=Math.max(stepIndex<12?0:12,stepIndex-1);render();announceNext(generation);return;}const m=text.match(/-?\d+(?:\.\d+)?/) || (parseSingleDigitSpeech(text)!==null?[parseSingleDigitSpeech(text)]:null);if(!m){setStatus('数値を認識できません: '+text+'。もう一度話してください。');voiceTimer=setTimeout(()=>listen(generation),550);return;}const before=stepIndex;const ok=await saveCurrent(m[0]);if(!voiceActive||generation!==voiceGeneration)return;if(!ok){cancelVoice('保存失敗のため音声入力を停止しました。');return;}if(before===voiceEndStep-1){const msg=voiceEndStep===12?'電圧測定が完了しました':'絶縁抵抗測定が完了しました';speak(msg,generation,()=>cancelVoice(msg));return;}announceNext(generation);}
-function initSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){micBtn.title='音声認識非対応。手入力をご利用ください。';return;}recognition=new SR();recognition.lang='ja-JP';recognition.interimResults=false;recognition.continuous=false;recognition.onstart=()=>{recognitionRunning=true;};recognition.onresult=e=>{if(voiceActive)voiceText=normalizeSpeech(e.results[e.resultIndex][0].transcript);};recognition.onerror=e=>{if(!voiceActive)return;if(e.error==='no-speech'){voiceText='';return;}cancelVoice('音声エラー: '+e.error+'。必要に応じてマイク許可を確認してください。');};recognition.onend=()=>{recognitionRunning=false;if(!voiceActive)return;const gen=voiceGeneration;const text=voiceText;voiceText=null;if(text===null||text===''){voiceSilences++;if(voiceSilences>=3){cancelVoice('音声が認識されなかったため停止しました。再開は音声ボタンを押してください。');return;}voiceTimer=setTimeout(()=>listen(gen),600);return;}voiceSilences=0;acceptedSpeech(text,gen);};}
+function initSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){micBtn.title='音声認識非対応。手入力をご利用ください。';return;}recognition=new SR();recognition.lang='ja-JP';recognition.interimResults=false;recognition.continuous=false;recognition.onstart=()=>{recognitionRunning=true;};recognition.onresult=e=>{if(voiceActive)voiceText=normalizeSpeech(e.results[e.resultIndex][0].transcript);};recognition.onerror=e=>{if(!voiceActive)return;if(e.error==='no-speech'){voiceText='';return;}cancelVoice('音声エラー: '+e.error+'。必要に応じてマイク許可を確認してください。');};recognition.onend=()=>{recognitionRunning=false;if(!voiceActive)return;const gen=voiceGeneration;const text=voiceText;voiceText=null;if(text===null||text===''){voiceSilences++;if(voiceSilences>=3){cancelVoice('音声が認識されなかったため停止しました。再開は音声ボタンを押してください。');return;}voiceTimer=setTimeout(()=>listen(gen),600);return;}voiceSilences=0;
+
+// 認識した数値を復唱
+if (/^-?\d+(?:\.\d+)?$/.test(text)) {
+
+  setStatus('認識した数値: ' + text);
+
+  repeatNumber(text, () => {
+
+    // 停止操作が行われていないか確認
+    if (!voiceActive || voiceGeneration !== gen) return;
+
+    // 復唱終了後に保存処理へ進む
+    acceptedSpeech(text, gen);
+
+  });
+
+} else {
+
+  // 数値以外は従来の認識処理へ
+  acceptedSpeech(text, gen);
+
+}};}
 micBtn.addEventListener('click',()=>{if(voiceActive){cancelVoice('音声入力を停止しました');return;}if(busy||!token)return;if(!recognition){setStatus('音声認識非対応');return;}voiceActive=true;voiceGeneration++;voiceSilences=0;voiceEndStep=stepIndex<12?12:36;micBtn.textContent='⏹ 停止';micBtn.classList.add('recording');controls();announceNext(voiceGeneration);});
 function configured(){return CONFIG.CLIENT_ID.endsWith('.apps.googleusercontent.com')&&!CONFIG.CLIENT_ID.startsWith('YOUR_')&&!!CONFIG.SPREADSHEET_ID&&!CONFIG.SPREADSHEET_ID.startsWith('YOUR_');}
 function authorize(){if(!configured()){setStatus('CLIENT_ID と SPREADSHEET_ID を設定してください。');return;}if(!(window.google&&google.accounts&&google.accounts.oauth2)){setStatus('Google認証ライブラリを読み込めません。');return;}if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID,scope:SCOPE,callback:async response=>{if(response.error){setStatus('認証失敗: '+response.error);return;}token=response.access_token;tokenExpiry=Date.now()+Number(response.expires_in||3000)*1000;$('loginStatus').textContent='接続済み';$('authBtn').textContent='接続を更新';busy=true;controls();setStatus('点検履歴と作業シートを確認中...');try{await prepareSheet();}catch(e){busy=false;reportError(e);controls();return;}busy=false;await loadBox(currentBox,true);}});tokenClient.requestAccessToken({prompt:''});}
