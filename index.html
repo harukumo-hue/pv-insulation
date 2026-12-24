@@ -168,7 +168,20 @@ const header=(await readRef(historyRef('A1:'+columnName(HIST_COLUMNS)+'1')))[0]|
 if(header.length&&HISTORY_HEADERS.some((h,i)=>String(header[i]??'')!==h))throw Error('点検履歴シートの見出しが異なります。履歴保護のため停止しました。');
 if(!header.length)await updateRanges([{range:historyRef('A1:'+columnName(HIST_COLUMNS)+'1'),values:[HISTORY_HEADERS]}]);
 await refreshIndex();}
-async function refreshIndex(){historyIndex=await readRef(historyRef('A2:C'));historyNextRow=historyIndex.length+2;}
+async function refreshIndex(){
+
+  const ref = historyRef('A2:C');
+
+  const result = await api(
+    valuePath(ref) +
+    '?valueRenderOption=UNFORMATTED_VALUE' +
+    '&dateTimeRenderOption=FORMATTED_STRING'
+  );
+
+  historyIndex = result.values || [];
+
+  historyNextRow = historyIndex.length + 2;
+}
 const rowNum=(box,port)=>2+(box-1)*PORTS+(port-1);
 // 点検日時を比較可能な形式に変換。日付が解釈できない場合は履歴行順で補完。
 function historyDateValue(date){
