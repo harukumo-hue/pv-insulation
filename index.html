@@ -353,7 +353,7 @@ function cancelVoice(message){voiceActive=false;voiceGeneration++;clearTimeout(v
 function announceNext(generation){if(!voiceActive||generation!==voiceGeneration)return;setStatus('次の測定：'+speechName(current()));speak(speechName(current()),generation,()=>{voiceTimer=setTimeout(()=>listen(generation),350);});}
 function speak(text,generation,callback){if(!voiceActive||generation!==voiceGeneration)return;if(!('speechSynthesis' in window)){setTimeout(callback,250);return;}const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=2;u.volume=1;let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(voiceTimer);if(voiceActive&&generation===voiceGeneration)callback();};u.onend=finish;u.onerror=finish;speechSynthesis.cancel();speechSynthesis.speak(u);voiceTimer=setTimeout(finish,8000);}
 function announceNext(generation){if(!voiceActive||generation!==voiceGeneration)return;setStatus('次の測定：'+speechName(current()));speak(speechName(current()),generation,()=>{voiceTimer=setTimeout(()=>listen(generation),250);});}
-function listen(generation){if(!voiceActive||generation!==voiceGeneration||recognitionRunning||busy)return;voiceText=null;try{recognition.start();recognitionRunning=true;setStatus('音声入力待機：'+speechName(current()));}catch(e){cancelVoice('音声認識の再開に失敗しました。「音声」を押し直してください: '+e.message);}}
+const INSULATION_WAIT_MS = 8000;function listen(generation){if(!voiceActive||generation!==voiceGeneration||recognitionRunning||busy)return;voiceText=null;try{recognition.start();recognitionRunning=true;setStatus('音声入力待機：'+speechName(current()));}catch(e){cancelVoice('音声認識の再開に失敗しました。「音声」を押し直してください: '+e.message);}}
 // 音声認識で一桁が漢字・ひらがな・カタカナになった場合に数値へ補正
 function parseSingleDigitSpeech(text){
   const t=String(text).normalize('NFKC').trim().replace(/[。!！?？、,\s]+$/g,'').trim();
@@ -406,7 +406,45 @@ async function acceptedSpeech(text,generation){
     announceNext(generation);
   });
 }
-function initSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){micBtn.title='音声認識非対応。手入力をご利用ください。';return;}recognition=new SR();recognition.lang='ja-JP';recognition.interimResults=false;recognition.continuous=false;recognition.onstart=()=>{recognitionRunning=true;};recognition.onresult=e=>{if(voiceActive)voiceText=normalizeSpeech(e.results[e.resultIndex][0].transcript);};recognition.onerror=e=>{if(!voiceActive)return;if(e.error==='no-speech'){voiceText='';return;}cancelVoice('音声エラー: '+e.error+'。必要に応じてマイク許可を確認してください。');};recognition.onend=()=>{recognitionRunning=false;if(!voiceActive)return;const gen=voiceGeneration;const text=voiceText;voiceText=null;if(text===null||text===''){voiceSilences++;if(voiceSilences>=3){cancelVoice('音声が認識されなかったため停止しました。再開は音声ボタンを押してください。');return;}voiceTimer=setTimeout(()=>listen(gen),600);return;}voiceSilences=0;acceptedSpeech(text,gen);};}
+function initSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){micBtn.title='音声認識非対応。手入力をご利用ください。';return;}recognition=new SR();recognition.lang='ja-JP';recognition.interimResults=false;recognition.continuous=false;recognition.onstart=()=>{recognitionRunning=true;};recognition.onresult=e=>{if(voiceActive)voiceText=normalizeSpeech(e.results[e.resultIndex][0].transcript);};recognition.onerror=e=>{if(!voiceActive)return;if(e.error==='no-speech'){voiceText='';return;}cancelVoice('音声エラー: '+e.error+'。必要に応じてマイク許可を確認してください。');};recognition.onend=()=>{recognitionRunning=false;if(!voiceActive)return;const gen=voiceGeneration;const text=voiceText;voiceText=null;if(text===null||text===''){
+
+  // 絶縁抵抗測定か判定
+  const isInsulation = stepIndex >= 12;
+
+  if(isInsulation){
+
+    // P/N測定では無音による自動停止をしない
+    voiceSilences = 0;
+
+    setStatus(
+      '絶縁抵抗測定中：数値が安定したら発声してください。'
+    );
+
+    voiceTimer = setTimeout(
+      ()=>listen(gen),
+      500
+    );
+
+    return;
+  }
+
+  // 電圧測定は従来どおり
+  voiceSilences++;
+
+  if(voiceSilences>=3){
+    cancelVoice(
+      '音声が認識されなかったため停止しました。'
+    );
+    return;
+  }
+
+  voiceTimer = setTimeout(
+    ()=>listen(gen),
+    600
+  );
+
+  return;
+}voiceSilences=0;acceptedSpeech(text,gen);};}
 micBtn.addEventListener('click',()=>{if(voiceActive){cancelVoice('音声入力を停止しました');return;}if(busy||!token)return;if(!recognition){setStatus('音声認識非対応');return;}voiceActive=true;voiceGeneration++;voiceSilences=0;voiceEndStep=stepIndex<12?12:36;micBtn.textContent='⏹ 停止';micBtn.classList.add('recording');controls();announceNext(voiceGeneration);});
 function configured(){return CONFIG.CLIENT_ID.endsWith('.apps.googleusercontent.com')&&!CONFIG.CLIENT_ID.startsWith('YOUR_')&&!!CONFIG.SPREADSHEET_ID&&!CONFIG.SPREADSHEET_ID.startsWith('YOUR_');}
 function authorize(){if(!configured()){setStatus('CLIENT_ID と SPREADSHEET_ID を設定してください。');return;}if(!(window.google&&google.accounts&&google.accounts.oauth2)){setStatus('Google認証ライブラリを読み込めません。');return;}if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID,scope:SCOPE,callback:async response=>{if(response.error){setStatus('認証失敗: '+response.error);return;}token=response.access_token;tokenExpiry=Date.now()+Number(response.expires_in||3000)*1000;$('loginStatus').textContent='接続済み';$('authBtn').textContent='接続を更新';busy=true;controls();setStatus('点検履歴と作業シートを確認中...');try{await prepareSheet();}catch(e){busy=false;reportError(e);controls();return;}busy=false;await loadBox(currentBox,true);}});tokenClient.requestAccessToken({prompt:''});}
