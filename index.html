@@ -35,7 +35,7 @@
  <div class="auth-row"><button type="button" id="authBtn">Googleに接続</button><button type="button" class="secondary" id="reloadBtn">再読込</button><span id="loginStatus">未接続</span></div>
  <p class="note">Google Sheetsへ直接保存します。初回はGoogleアカウントでアクセスを許可してください。スプレッドシートは公開しないでください。</p>
 </section>
-<div class="utility-row" style="margin-bottom:10px"><button type="button" id="toggleTableBtn" class="secondary small">表を隠す</button><button type="button" id="togglePrevBtn" class="secondary small">前回測定結果の表を隠す</button></div>
+<div class="utility-row" style="margin-bottom:10px"><button type="button" id="toggleTableBtn" class="secondary small">表を隠す</button><button type="button" id="togglePrevBtn" class="secondary small" aria-expanded="false">前回測定結果の表を表示</button></div>
 <section class="card">
  <div class="box-bar"><button id="prevBoxBtn" class="secondary" type="button">◀</button><select id="boxSelect" class="box-select" aria-label="接続箱番号"></select><button id="nextBoxBtn" class="secondary" type="button">▶</button><button id="jumpBtn" class="secondary" type="button">番号</button></div>
  <div class="banner"><div class="step-label" id="stepLabel">箱1｜電圧 No.1</div><div class="step-meta" id="stepMeta">電圧 (1/36)</div></div>
@@ -44,7 +44,7 @@
  <div class="ports-grid" id="portsGrid"></div>
  <div class="status" id="status" role="status" aria-live="polite">Googleに接続してください。</div>
 </section>
-<section class="card" id="previousCard"><h2 class="section-head">前回確定した点検結果</h2><div id="previousInfo" class="note">Googleに接続してください。</div><div class="utility-row" style="margin-bottom:10px"><button type="button" id="copyAllBtn" class="secondary small" disabled>前回測定結果を全件コピー</button></div><div class="previous"><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(M&Omega;)</th><th>N(M&Omega;)</th><th>備考</th><th>コピー</th></tr></thead><tbody id="previousBody"></tbody></table></div></div><p class="note">前回確定したデータを参考表示します。No.ごとの「コピー」または「全件コピー」で今回の入力欄へ転記できます。コピーした値は実測値ではないことに注意してください。</p></section>
+<section class="card hidden" id="previousCard"><h2 class="section-head">前回確定した点検結果</h2><div id="previousInfo" class="note">Googleに接続してください。</div><div class="utility-row" style="margin-bottom:10px"><label for="historySelect" style="font-weight:700">点検履歴を選択：</label><select id="historySelect" aria-label="過去の点検日時を選択" disabled style="min-height:42px;max-width:100%;padding:6px;border:1px solid var(--border);border-radius:8px;background:white;color:var(--text)"><option>履歴なし</option></select></div><div class="utility-row" style="margin-bottom:10px"><button type="button" id="copyAllBtn" class="secondary small" disabled>前回測定結果を全件コピー</button></div><div class="previous"><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(M&Omega;)</th><th>N(M&Omega;)</th><th>備考</th><th>コピー</th></tr></thead><tbody id="previousBody"></tbody></table></div></div><p class="note">前回確定したデータを参考表示します。No.ごとの「コピー」または「全件コピー」で今回の入力欄へ転記できます。コピーした値は実測値ではないことに注意してください。</p></section>
 <section class="card" id="tableCard"><h2 class="section-head">今回の測定値（作業中）</h2><p class="note">備考欄を直接編集できます。入力後、欄の外をタップするとGoogle Sheetsに自動保存されます。</p><div class="table-wrap"><table><thead><tr><th>No</th><th>電圧(V)</th><th>P(MΩ)</th><th>N(MΩ)</th><th>備考</th><th>更新</th></tr></thead><tbody id="tableBody"></tbody></table></div>
 <div class="utility-row" style="margin-top:12px;justify-content:flex-end">
 <button id="clearWorkBtn" type="button" class="danger small" disabled>今回測定中の表を全体クリア</button>
@@ -63,8 +63,10 @@ for(let i=1;i<=PORTS;i++)STEPS.push({port:i,field:'voltage',label:'電圧 No.'+i
 for(let i=1;i<=PORTS;i++){STEPS.push({port:i,field:'pValue',label:'No.'+i+' P'});STEPS.push({port:i,field:'nValue',label:'No.'+i+' N'});}
 const $=id=>document.getElementById(id);
 const boxSelect=$('boxSelect'),valInput=$('valInput'),micBtn=$('micBtn');
-let currentBox=1,stepIndex=0,rowsCache=[],token='',tokenExpiry=0,tokenClient=null,busy=false,recognition=null;
-let previous=null,previousRow=0,historyIndex=[],historyNextRow=2;
+const LAST_BOX_KEY='pv-insulation-last-box';
+function restoredBox(){try{const n=Number(localStorage.getItem(LAST_BOX_KEY));return Number.isInteger(n)&&n>=1&&n<=500?n:1;}catch(e){return 1;}}
+let currentBox=restoredBox(),stepIndex=0,rowsCache=[],token='',tokenExpiry=0,tokenClient=null,busy=false,recognition=null;
+let previous=null,previousRow=0,historyIndex=[],historyNextRow=2,boxHistory=[],selectedHistoryRow=0;
 let voiceActive=false,recognitionRunning=false,voiceText=null,voiceEndStep=12,voiceGeneration=0,voiceTimer=0,voiceSilences=0;
 let savedRecordSignature=null,manualSubmitLock=false;
 function emptyRows(){return Array.from({length:12},(_,i)=>({port:i+1,voltage:'',pValue:'',nValue:'',remark:'',updatedAt:''}));}
@@ -76,7 +78,7 @@ function snapshotRows(rows){return rows.flatMap(r=>[r.voltage,r.pValue,r.nValue,
 function signature(rows){return JSON.stringify(snapshotRows(rows).map(x=>x===null?'':String(x)));}
 function setStatus(s){$('status').textContent=s;}
 function reportError(e){console.error(e);setStatus('エラー: '+String(e.message||e));}
-function controls(){const ok=!!token;const locked=busy||voiceActive;for(const id of ['prevBoxBtn','nextBoxBtn','boxSelect','jumpBtn','saveBtn','reloadBtn','phaseVBtn','phasePNBtn','prevStepBtn'])$(id).disabled=!ok||locked;valInput.disabled=!ok||locked;for(const el of document.querySelectorAll('.remark-cell-input'))el.disabled=!ok||locked;micBtn.disabled=!ok||(!voiceActive&&busy)||!recognition;$('recordBtn').disabled=!ok||locked||countValues()!==36||signature(rowsCache)===savedRecordSignature;$('clearWorkBtn').disabled=!ok||locked;$('copyAllBtn').disabled=!ok||locked||!previous;for(const b of document.querySelectorAll('.copy-port-btn'))b.disabled=!ok||locked||!previous;}
+function controls(){const ok=!!token;const locked=busy||voiceActive;for(const id of ['prevBoxBtn','nextBoxBtn','boxSelect','jumpBtn','saveBtn','reloadBtn','phaseVBtn','phasePNBtn','prevStepBtn'])$(id).disabled=!ok||locked;valInput.disabled=!ok||locked;for(const el of document.querySelectorAll('.remark-cell-input'))el.disabled=!ok||locked;micBtn.disabled=!ok||(!voiceActive&&busy)||!recognition;$('recordBtn').disabled=!ok||locked||countValues()!==36||signature(rowsCache)===savedRecordSignature;$('clearWorkBtn').disabled=!ok||locked;$('copyAllBtn').disabled=!ok||locked||!previous;$('historySelect').disabled=!ok||locked||boxHistory.length===0;for(const b of document.querySelectorAll('.copy-port-btn'))b.disabled=!ok||locked||!previous;}
 function render(){boxSelect.value=String(currentBox);const st=current();$('stepLabel').textContent='箱'+currentBox+'｜'+st.label;$('stepMeta').textContent=(stepIndex<12?'電圧':'P/N')+' ('+(stepIndex+1)+'/36)';const r=rowsCache[st.port-1];valInput.value=hasValue(r[st.field])?String(r[st.field]):'';
 const grid=$('portsGrid');grid.replaceChildren();for(const row of rowsCache){const b=document.createElement('button');b.type='button';b.className='port-btn secondary'+(FIELDS.every(f=>hasValue(row[f]))?' done':'')+(row.port===st.port?' active':'');b.textContent=row.port;b.disabled=!token||busy||voiceActive;b.addEventListener('click',()=>jumpField(row.port,stepIndex<12?'voltage':'pValue'));grid.appendChild(b);}
 const tb=$('tableBody');tb.replaceChildren();for(const row of rowsCache){const tr=document.createElement('tr');if(row.port===st.port)tr.className='active';for(const [field,v] of [['port',row.port],['voltage',row.voltage],['pValue',row.pValue],['nValue',row.nValue],['remark',row.remark],['updatedAt',row.updatedAt]]){const td=document.createElement('td');
@@ -141,7 +143,7 @@ for(let i=1;i<=MAX_BOX;i++){
 }
 function toggle(id,btn){const c=$(id);c.classList.toggle('hidden');$(btn).textContent=c.classList.contains('hidden')?(id==='tableCard'?'表を表示':'前回測定結果の表を表示'):(id==='tableCard'?'表を隠す':'前回測定結果の表を隠す');}
 $('toggleTableBtn').addEventListener('click',()=>toggle('tableCard','toggleTableBtn'));
-$('togglePrevBtn').addEventListener('click',()=>toggle('previousCard','togglePrevBtn'));
+$('togglePrevBtn').addEventListener('click',()=>{toggle('previousCard','togglePrevBtn');$('togglePrevBtn').setAttribute('aria-expanded',String(!$('previousCard').classList.contains('hidden')));});
 const quoteSheet=s=>"'"+s.replace(/'/g,"''")+"'";
 const sheetRef=(sheet,range)=>quoteSheet(sheet)+'!'+range;
 const a1=range=>sheetRef(CONFIG.SHEET_TITLE,range);
@@ -168,15 +170,59 @@ if(!header.length)await updateRanges([{range:historyRef('A1:'+columnName(HIST_CO
 await refreshIndex();}
 async function refreshIndex(){historyIndex=await readRef(historyRef('A2:C'));historyNextRow=historyIndex.length+2;}
 const rowNum=(box,port)=>2+(box-1)*PORTS+(port-1);
-async function loadPrevious(box){let latest=null;for(let i=historyIndex.length-1;i>=0;i--){if(Number(historyIndex[i][2])===box&&historyIndex[i][0]){latest={id:String(historyIndex[i][0]),date:String(historyIndex[i][1]||''),row:i+2};break;}}
-if(!latest){previous=null;previousRow=0;renderPrevious();return;}
-const values=(await readRef(historyRef('D'+latest.row+':'+columnName(HIST_COLUMNS)+latest.row)))[0]||[];
-const rows=emptyRows();for(let i=0;i<12;i++){rows[i].voltage=values[i]??'';rows[i].pValue=values[PORTS+i]??'';rows[i].nValue=values[PORTS*2+i]??'';rows[i].remark=values[PORTS*3+i]??'';}
-previous={...latest,rows};previousRow=latest.row;renderPrevious();}
+// 点検日時を比較可能な形式に変換。日付が解釈できない場合は履歴行順で補完。
+function historyDateValue(date){
+  const t=String(date||'').trim();
+  const m=t.match(/^(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
+  if(!m)return null;
+  const h=t.match(/(?:\s|日\s*)(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  const value=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(h?.[1]||0),Number(h?.[2]||0),Number(h?.[3]||0)).getTime();
+  return Number.isFinite(value)?value:null;
+}
+function updateHistorySelect(){
+  const select=$('historySelect');select.replaceChildren();
+  if(!boxHistory.length){const opt=document.createElement('option');opt.textContent='履歴なし';opt.value='';select.appendChild(opt);}
+  else for(const h of boxHistory){const opt=document.createElement('option');opt.value=String(h.row);opt.textContent=h.date+'（記録 '+h.id+'）';select.appendChild(opt);}
+  select.value=boxHistory.length?String(selectedHistoryRow):'';
+  controls();
+}
+async function selectHistory(row){
+  const selected=boxHistory.find(h=>h.row===Number(row));
+  if(!selected){previous=null;previousRow=0;selectedHistoryRow=0;updateHistorySelect();renderPrevious();return;}
+  const values=(await readRef(historyRef('D'+selected.row+':'+columnName(HIST_COLUMNS)+selected.row)))[0]||[];
+  const rows=emptyRows();
+  for(let i=0;i<PORTS;i++){
+    rows[i].voltage=values[i]??'';
+    rows[i].pValue=values[PORTS+i]??'';
+    rows[i].nValue=values[PORTS*2+i]??'';
+    rows[i].remark=values[PORTS*3+i]??'';
+  }
+  previous={...selected,rows};previousRow=selected.row;selectedHistoryRow=selected.row;
+  updateHistorySelect();renderPrevious();
+}
+async function loadPrevious(box){
+  boxHistory=historyIndex.map((r,i)=>({id:String(r[0]??''),date:String(r[1]??''),box:Number(r[2]),row:i+2}))
+    .filter(h=>h.box===box&&h.id)
+    .sort((a,b)=>{
+      const ad=historyDateValue(a.date),bd=historyDateValue(b.date);
+      if(ad!==null&&bd!==null&&ad!==bd)return bd-ad;
+      return b.row-a.row;
+    });
+  if(!boxHistory.length){previous=null;previousRow=0;selectedHistoryRow=0;updateHistorySelect();renderPrevious();return;}
+  await selectHistory(boxHistory[0].row);
+}
+$('historySelect').addEventListener('change',async e=>{
+  if(busy||voiceActive)return;
+  const targetRow=Number(e.target.value),oldRow=selectedHistoryRow;
+  busy=true;controls();
+  try{await selectHistory(targetRow);setStatus('過去の点検結果を切り替えました。');}
+  catch(err){reportError(err);$('historySelect').value=String(oldRow);}
+  finally{busy=false;controls();}
+});
 function renderPrevious(){
   const info=$('previousInfo'),tb=$('previousBody');tb.replaceChildren();
   if(!previous){info.textContent='接続箱 '+currentBox+'：確定した点検履歴はまだありません。';controls();return;}
-  info.textContent='接続箱 '+currentBox+'｜前回記録: '+previous.date+'｜履歴行 '+previous.row;
+  info.textContent='接続箱 '+currentBox+'｜点検日時: '+previous.date+'｜記録ID: '+previous.id+'｜履歴行 '+previous.row;
   for(const row of previous.rows){
     const tr=document.createElement('tr');
     for(const v of [row.port,row.voltage,row.pValue,row.nValue,row.remark]){
@@ -208,7 +254,7 @@ async function copyFromPrevious(port=null){
 }
 $('copyAllBtn').addEventListener('click',()=>copyFromPrevious());
 async function loadBox(boxNo,resetStep=false){if(busy||voiceActive)return;const box=Math.min(MAX_BOX,Math.max(1,Math.trunc(Number(boxNo)||1)));busy=true;controls();setStatus('接続箱 '+box+' 読込中...');try{const start=rowNum(box,1);const values=await readRef(a1('A'+start+':G'+rowNum(box,12)));const rows=emptyRows();for(let i=0;i<12;i++){const cells=values[i]||[];if(cells.some(v=>v!==''&&v!==null&&v!==undefined)&&([cells[0],cells[1]].some(v=>v!==''&&v!==null&&v!==undefined))&&(Number(cells[0])!==box||Number(cells[1])!==i+1))throw Error('データ行 '+(start+i)+' が別の接続箱/端子番号です。');rows[i]={port:i+1,voltage:cells[2]??'',pValue:cells[3]??'',nValue:cells[4]??'',updatedAt:cells[5]??'',remark:cells[6]??''};}
-currentBox=box;if(resetStep)stepIndex=0;rowsCache=rows;await loadPrevious(box);savedRecordSignature=previous&&signature(previous.rows)===signature(rowsCache)?signature(rowsCache):null;setStatus('接続箱 '+box+' 準備完了');$('recordStatus').textContent='';}catch(e){reportError(e);}finally{busy=false;render();}}
+currentBox=box;try{localStorage.setItem(LAST_BOX_KEY,String(box));}catch(e){console.warn('接続箱番号を記憶できません',e);}if(resetStep)stepIndex=0;rowsCache=rows;await loadPrevious(box);savedRecordSignature=previous&&signature(previous.rows)===signature(rowsCache)?signature(rowsCache):null;setStatus('接続箱 '+box+' 準備完了');$('recordStatus').textContent='';}catch(e){reportError(e);}finally{busy=false;render();}}
 async function saveCurrent(rawVal,focusAfter=false){if(busy)return false;const val=String(rawVal).trim();if(!val||!Number.isFinite(Number(val))){setStatus('有効な数値を入力してください。');return false;}const st={...current()},box=currentBox,idx=stepIndex,num=Number(val);busy=true;controls();setStatus('保存中: 箱'+box+' '+st.label);let success=false;try{const row=rowNum(box,st.port),col={voltage:'C',pValue:'D',nValue:'E'}[st.field],stamp=new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});await updateRanges([{range:a1('A'+row+':B'+row),values:[[box,st.port]]},{range:a1(col+row),values:[[num]]},{range:a1('F'+row),values:[[stamp]]}]);const r=rowsCache[st.port-1];r[st.field]=num;r.updatedAt=stamp;if(stepIndex===idx&&currentBox===box&&stepIndex<STEPS.length-1)stepIndex++;setStatus('保存完了: 箱'+box+' '+st.label+' = '+num);success=true;}catch(e){reportError(e);}finally{
   busy=false;
   render();
