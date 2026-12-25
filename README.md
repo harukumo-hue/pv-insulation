@@ -3,7 +3,7 @@
 太陽光発電所の接続箱について、**電圧・P側/N側絶縁抵抗の測定、備考入力、点検結果の確定、履歴参照**を行うブラウザーアプリです。Google Sheetsに記録を保存し、スマートフォンでの手動入力と対応ブラウザーでの音声入力を支援します。
 
 - **アプリ:** https://harukumo-hue.github.io/pv-insulation/
-- ![アプリの操作画面](./images/screen.png)
+<img src="./images/画像ファイル名.png" width="250" alt="操作画面">
 - **ソース:** https://github.com/harukumo-hue/pv-insulation
 - 対象: 最大500接続箱、各12端子、1箱あたり36測定値（電圧12・P12・N12）
 
