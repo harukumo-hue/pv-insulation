@@ -5,7 +5,10 @@
 - **アプリ:** https://harukumo-hue.github.io/pv-insulation/
 - **ソース:** https://github.com/harukumo-hue/pv-insulation
 - 対象: 最大500接続箱、各12端子、1箱あたり36測定値（電圧12・P12・N12）
-<img src="./images/screen.png" width="100" alt="操作画面">
+ <p align="center">
+  <img src="./images/screen.png" width="150" alt="測定画面">
+</p>
+
 > **注意:** 本READMEはWeb版の操作画面とこれまでの実装仕様をもとに更新しています。オンライン/オフラインの表示や未送信キューは、ブラウザーの保存領域・通信状況・認証状態に依存します。音声認識のオフライン動作やPWAのインストール対応は保証しません。現場投入前に使用端末でテストしてください。
 
 ## 1. 主な機能
