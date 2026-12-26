@@ -401,7 +401,61 @@ $('recordStatus').textContent=cleared?'✅ 記録完了。今回欄を自動で�
 setStatus(cleared?'箱'+box+'を確定しました。次回測定用の入力欄は空欄です。':'履歴は確定済みです。今回欄の初期化だけ失敗しました。');
 }catch(e){reportError(e);$('recordStatus').textContent='記録処理に問題がありました。履歴シートも確認してください。再試行時は記録IDを照合します。';}finally{busy=false;render();}}
 function speechName(st){if(st.field==='voltage')return '電圧'+st.port;return 'ナンバー'+st.port+(st.field==='pValue'?'、ピー':'、エヌ');}
-function cancelVoice(message){voiceActive=false;voiceGeneration++;clearTimeout(voiceTimer);if('speechSynthesis' in window)speechSynthesis.cancel();try{if(recognition)recognition.abort();}catch(e){console.warn(e);}recognitionRunning=false;micBtn.textContent='🎤 音声';micBtn.classList.remove('recording');if(message)setStatus(message);controls();syncPending();}
+/* 音声測定中の画面自動ロック防止 */
+
+let pvWakeLock = null;
+
+async function keepScreenAwake() {
+
+  if (!('wakeLock' in navigator)) {
+    console.warn('Wake Lock非対応');
+    return;
+  }
+
+  if (document.visibilityState !== 'visible') return;
+
+  if (pvWakeLock && !pvWakeLock.released) return;
+
+  try {
+
+    pvWakeLock = await navigator.wakeLock.request('screen');
+
+    pvWakeLock.addEventListener('release', () => {
+      pvWakeLock = null;
+    });
+
+  } catch (e) {
+    console.warn('画面ロック防止失敗:', e);
+  }
+}
+
+async function releaseScreenAwake() {
+
+  const lock = pvWakeLock;
+  pvWakeLock = null;
+
+  if (lock && !lock.released) {
+    try {
+      await lock.release();
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+}
+
+// 画面に戻った場合、測定中なら再取得
+document.addEventListener('visibilitychange', () => {
+
+  if (
+    document.visibilityState === 'visible' &&
+    voiceActive
+  ) {
+    keepScreenAwake();
+  }
+
+});
+releaseScreenAwake();
+ function cancelVoice(message){voiceActive=false;voiceGeneration++;clearTimeout(voiceTimer);if('speechSynthesis' in window)speechSynthesis.cancel();try{if(recognition)recognition.abort();}catch(e){console.warn(e);}recognitionRunning=false;micBtn.textContent='🎤 音声';micBtn.classList.remove('recording');if(message)setStatus(message);controls();syncPending();}
 function announceNext(generation){if(!voiceActive||generation!==voiceGeneration)return;setStatus('次の測定：'+speechName(current()));speak(speechName(current()),generation,()=>{voiceTimer=setTimeout(()=>listen(generation),350);});}
 function speak(text,generation,callback){if(!voiceActive||generation!==voiceGeneration)return;if(!('speechSynthesis' in window)){setTimeout(callback,250);return;}const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=2;u.volume=1;let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(voiceTimer);if(voiceActive&&generation===voiceGeneration)callback();};u.onend=finish;u.onerror=finish;speechSynthesis.cancel();speechSynthesis.speak(u);voiceTimer=setTimeout(finish,8000);}
 function announceNext(generation){if(!voiceActive||generation!==voiceGeneration)return;setStatus('次の測定：'+speechName(current()));speak(speechName(current()),generation,()=>{voiceTimer=setTimeout(()=>listen(generation),250);});}
@@ -460,44 +514,33 @@ async function acceptedSpeech(text,generation){
 }
 function initSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){micBtn.title='音声認識非対応。手入力をご利用ください。';return;}recognition=new SR();recognition.lang='ja-JP';recognition.interimResults=false;recognition.continuous=false;recognition.onstart=()=>{recognitionRunning=true;};recognition.onresult=e=>{if(voiceActive)voiceText=normalizeSpeech(e.results[e.resultIndex][0].transcript);};recognition.onerror=e=>{if(!voiceActive)return;if(e.error==='no-speech'){voiceText='';return;}cancelVoice('音声エラー: '+e.error+'。必要に応じてマイク許可を確認してください。');};recognition.onend=()=>{recognitionRunning=false;if(!voiceActive)return;const gen=voiceGeneration;const text=voiceText;voiceText=null;if(text===null||text===''){
 
-  // 絶縁抵抗測定か判定
-  const isInsulation = stepIndex >= 12;
+   // 電圧・絶縁抵抗とも無音3回で停止しない
+  voiceSilences = 0;
 
-  if(isInsulation){
-
-    // P/N測定では無音による自動停止をしない
-    voiceSilences = 0;
-
-    setStatus(
-      '絶縁抵抗測定中：数値が安定したら発声してください。'
-    );
-
-    voiceTimer = setTimeout(
-      ()=>listen(gen),
-      500
-    );
-
-    return;
-  }
-
-  // 電圧測定は従来どおり
-  voiceSilences++;
-
-  if(voiceSilences>=3){
-    cancelVoice(
-      '音声が認識されなかったため停止しました。'
-    );
-    return;
-  }
-
-  voiceTimer = setTimeout(
-    ()=>listen(gen),
-    600
+  setStatus(
+    stepIndex < 12
+      ? '電圧測定：数値を発声してください。'
+      : '絶縁抵抗測定：数値が安定したら発声してください。'
   );
 
+  // 500ms後に音声認識を再開
+  voiceTimer = setTimeout(() => {
+
+    if (
+      voiceActive &&
+      gen === voiceGeneration &&
+      !recognitionRunning &&
+      !busy
+    ) {
+      listen(gen);
+    }
+
+  }, 500);
+
   return;
+}
 }voiceSilences=0;acceptedSpeech(text,gen);};}
-micBtn.addEventListener('click',()=>{if(voiceActive){cancelVoice('音声入力を停止しました');return;}if(busy||!token)return;if(!recognition){setStatus('音声認識非対応');return;}voiceActive=true;voiceGeneration++;voiceSilences=0;voiceEndStep=stepIndex<12?12:36;micBtn.textContent='⏹ 停止';micBtn.classList.add('recording');controls();announceNext(voiceGeneration);});
+micBtn.addEventListener('click',()=>{if(voiceActive){cancelVoice('音声入力を停止しました');return;}if(busy||!token)return;if(!recognition){setStatus('音声認識非対応');return;}voiceActive=true;voiceGeneration++;keepScreenAwake();voiceSilences=0;voiceEndStep=stepIndex<12?12:36;micBtn.textContent='⏹ 停止';micBtn.classList.add('recording');controls();announceNext(voiceGeneration);});
 function configured(){return CONFIG.CLIENT_ID.endsWith('.apps.googleusercontent.com')&&!CONFIG.CLIENT_ID.startsWith('YOUR_')&&!!CONFIG.SPREADSHEET_ID&&!CONFIG.SPREADSHEET_ID.startsWith('YOUR_');}
 function authorize(){if(!configured()){setStatus('CLIENT_ID と SPREADSHEET_ID を設定してください。');return;}if(!(window.google&&google.accounts&&google.accounts.oauth2)){setStatus('Google認証ライブラリを読み込めません。');return;}if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID,scope:SCOPE,callback:async response=>{if(response.error){setStatus('認証失敗: '+response.error);return;}token=response.access_token;tokenExpiry=Date.now()+Number(response.expires_in||3000)*1000;$('loginStatus').textContent='接続済み';$('authBtn').textContent='接続を更新';busy=true;controls();setStatus('点検履歴と作業シートを確認中...');try{await prepareSheet();}catch(e){busy=false;reportError(e);controls();return;}busy=false;await loadBox(currentBox,true);syncPending();}});tokenClient.requestAccessToken({prompt:''});}
 $('authBtn').addEventListener('click',authorize);
