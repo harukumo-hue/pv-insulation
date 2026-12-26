@@ -539,7 +539,9 @@ function initSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechReco
 
   return;
 }
-}voiceSilences=0;acceptedSpeech(text,gen);};}
+voiceSilences=0;acceptedSpeech(text,gen);
+                     };
+  }
 micBtn.addEventListener('click',()=>{if(voiceActive){cancelVoice('音声入力を停止しました');return;}if(busy||!token)return;if(!recognition){setStatus('音声認識非対応');return;}voiceActive=true;voiceGeneration++;keepScreenAwake();voiceSilences=0;voiceEndStep=stepIndex<12?12:36;micBtn.textContent='⏹ 停止';micBtn.classList.add('recording');controls();announceNext(voiceGeneration);});
 function configured(){return CONFIG.CLIENT_ID.endsWith('.apps.googleusercontent.com')&&!CONFIG.CLIENT_ID.startsWith('YOUR_')&&!!CONFIG.SPREADSHEET_ID&&!CONFIG.SPREADSHEET_ID.startsWith('YOUR_');}
 function authorize(){if(!configured()){setStatus('CLIENT_ID と SPREADSHEET_ID を設定してください。');return;}if(!(window.google&&google.accounts&&google.accounts.oauth2)){setStatus('Google認証ライブラリを読み込めません。');return;}if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID,scope:SCOPE,callback:async response=>{if(response.error){setStatus('認証失敗: '+response.error);return;}token=response.access_token;tokenExpiry=Date.now()+Number(response.expires_in||3000)*1000;$('loginStatus').textContent='接続済み';$('authBtn').textContent='接続を更新';busy=true;controls();setStatus('点検履歴と作業シートを確認中...');try{await prepareSheet();}catch(e){busy=false;reportError(e);controls();return;}busy=false;await loadBox(currentBox,true);syncPending();}});tokenClient.requestAccessToken({prompt:''});}
