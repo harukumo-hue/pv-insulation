@@ -477,6 +477,63 @@ function parseSingleDigitSpeech(text){
   };
   return Object.hasOwn(digits,t)?String(digits[t]):null;
 }
+/* 日本語の数値表現を数字に変換 */
+
+function convertJapaneseNumber(text) {
+
+  const original = String(text).trim();
+
+  // ひらがな・漢字・数字の認識結果を補正
+  const numbers = {
+'ひゃく': 100,
+'ヒャク': 100,
+'百': 100,
+'一百': 100,
+'いっぴゃく': 100,
+'100': 100,
+'1百': 100,
+    
+    'さんびゃく': 300,
+    '三百': 300,
+    '3百': 300,
+
+    'ななひゃく': 700,
+    '七百': 700,
+    '7百': 700,
+
+    'きゅうひゃく': 900,
+    '九百': 900,
+    '9百': 900,
+
+    'せんひゃく': 1100,
+    '千百': 1100,
+    '11百': 1100,
+
+    'にひゃく': 200,
+    '二百': 200,
+
+    'よんひゃく': 400,
+    '四百': 400,
+
+    'ごひゃく': 500,
+    '五百': 500,
+
+    'ろっぴゃく': 600,
+    '六百': 600,
+
+    'はっぴゃく': 800,
+    '八百': 800,
+
+    'せん': 1000,
+    '千': 1000
+  };
+
+  const value = numbers[original];
+
+  return value !== undefined
+    ? String(value)
+    : null;
+}
 function normalizeSpeech(s){return s.replace(/[０-９．－]/g,c=>({'．':'.','－':'-'})[c]||String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/(マイナス|負の)/g,'-').replace(/(点|てん)/g,'.').replace(/,/g,'');}
 async function acceptedSpeech(text,generation){
   if(!voiceActive||generation!==voiceGeneration)return;
