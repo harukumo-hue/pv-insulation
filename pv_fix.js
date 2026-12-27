@@ -1,0 +1,195 @@
+/* 音声の桁落ち対策・オフライン対応・全履歴CSV出力(index.html の後読み) */
+'use strict';
+
+/* 1. 音声の数値解析:全体を解釈できない場合は保存せず、聞き直す */
+function parseSpeechNumber(text) {
+  let t = String(text).normalize('NFKC').replace(/[\s,、。!?]/g, '')
+    .replace(/(メガオーム|メグオーム|メガ|MΩ|ボルト|V|です)+$/i, '');
+  const single = parseSingleDigitSpeech(t);
+  if (single !== null) return single;
+  let sign = '';
+  if (/^(-|マイナス)/.test(t)) { sign = '-'; t = t.replace(/^(-|マイナス)/, ''); }
+  t = t.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  const words = [['びゃく|ぴゃく|ひゃく','百'],['ぜん|せん','千'],['まん','万'],['じゅう|じゅっ','十'],
+    ['きゅう','九'],['よん','四'],['なな|しち','七'],['はち|はっ','八'],['ろく|ろっ','六'],
+    ['いち|いっ','一'],['さん','三'],['に','二'],['ご','五'],['ぜろ|れい','零']];
+  for (const [from, to] of words) t = t.replace(new RegExp(from, 'g'), to);
+  const kanji = {零:0,〇:0,一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+  t = t.replace(/[零〇一二三四五六七八九]/g, c => kanji[c]);
+
+  const tokens = t.match(/\d+(?:\.\d+)?|[十百千万]/g);
+  if (!tokens || tokens.join('') !== t) return null;
+  let total = 0, section = 0, num = null;
+  for (const k of tokens) {
+    if (/\d/.test(k)) {
+      if (num !== null) return null;
+      num = Number(k);
+    } else if (k === '万') {
+      total += (section + (num ?? 0) || 1) * 10000; section = 0; num = null;
+    } else {
+      section += (num ?? 1) * {十:10,百:100,千:1000}[k]; num = null;
+    }
+  }
+  return sign + String(Math.round((total + section + (num ?? 0)) * 1e6) / 1e6);
+}
+
+const baseAcceptedSpeech = acceptedSpeech;
+acceptedSpeech = async function (text, generation) {
+  if (!voiceActive || generation !== voiceGeneration) return;
+  if (/^(戻る|もどる|戻って|やり直し)[。\s]*$/.test(text.trim())) return baseAcceptedSpeech(text, generation);
+  const n = parseSpeechNumber(text);
+  if (n === null) {
+    setStatus('数値を認識できません: ' + text + '。もう一度話してください。');
+    voiceTimer = setTimeout(() => listen(generation), 550);
+    return;
+  }
+  return baseAcceptedSpeech(n, generation);
+};
+
+/* 2. 未接続・圏外でも入力と箱の移動を可能にする */
+const baseControls = controls;
+controls = function () {
+  baseControls();
+  const locked = busy || voiceActive;
+  for (const id of ['prevBoxBtn','nextBoxBtn','boxSelect','jumpBtn','saveBtn','phaseVBtn','phasePNBtn','prevStepBtn','valInput'])
+    $(id).disabled = locked;
+  for (const el of document.querySelectorAll('.remark-cell-input, .port-btn')) el.disabled = locked;
+  micBtn.disabled = !recognition || (!voiceActive && busy);
+};
+
+loadBox = async function (boxNo, resetStep = false) {
+  if (busy || voiceActive) return;
+  const box = Math.min(MAX_BOX, Math.max(1, Math.trunc(Number(boxNo) || 1)));
+  const remember = () => {
+    currentBox = box;
+    try { localStorage.setItem(LAST_BOX_KEY, String(box)); } catch (e) { console.warn(e); }
+    if (resetStep) stepIndex = 0;
+  };
+  const snapshot = () => offlineSnapshots[box]?.map(r => ({...r}));
+  const clearPrevious = () => {
+    previous = null; previousRow = 0; selectedHistoryRow = 0; boxHistory = [];
+    updateHistorySelect(); renderPrevious();
+  };
+  const showLocal = () => {
+    remember();
+    rowsCache = snapshot() || emptyRows();
+    savedRecordSignature = null;
+    clearPrevious();
+    setStatus('接続箱 ' + box + '：端末内で入力中(前回結果は表示できません)');
+  };
+  busy = true; controls();
+  clearPrevious();
+  try {
+    if (!token || !navigator.onLine) { showLocal(); return; }
+    const start = rowNum(box, 1);
+    const values = await readRef(a1('A' + start + ':G' + rowNum(box, PORTS)));
+    const rows = emptyRows();
+    for (let i = 0; i < PORTS; i++) {
+      const c = values[i] || [];
+      const filled = v => v !== '' && v !== null && v !== undefined;
+      if ((filled(c[0]) || filled(c[1])) && (Number(c[0]) !== box || Number(c[1]) !== i + 1))
+        throw Error('データ行 ' + (start + i) + ' が別の接続箱/端子番号です。');
+      rows[i] = {port:i + 1, voltage:c[2] ?? '', pValue:c[3] ?? '', nValue:c[4] ?? '', updatedAt:c[5] ?? '', remark:c[6] ?? ''};
+    }
+    remember();
+    if (pendingEdits.some(e => e.box === box) && snapshot()) rowsCache = snapshot();
+    else { rowsCache = rows; snapshotBox(box); }
+    await loadPrevious(box);
+    savedRecordSignature = previous && signature(previous.rows) === signature(rowsCache) ? signature(rowsCache) : null;
+    setStatus('接続箱 ' + box + ' 準備完了');
+    $('recordStatus').textContent = '';
+  } catch (e) {
+    if (e instanceof TypeError) showLocal(); else reportError(e);
+  } finally { busy = false; render(); }
+};
+
+/* 3. 同期:競合は飛ばして継続。「同期する」を押した時だけ上書き確認 */
+syncPending = async function (manual = false) {
+  if (syncing || busy || voiceActive || !token || !navigator.onLine || !pendingEdits.length) return;
+  syncing = true; updateSyncStatus();
+  let skipped = 0;
+  try {
+    for (const e of [...pendingEdits]) {
+      const r = rowNum(e.box, e.port);
+      const data = (await readRef(a1('A' + r + ':G' + r)))[0] || [];
+      if ((data[0] ?? '') !== '' && Number(data[0]) !== e.box) throw Error('接続箱番号の競合：同期停止');
+      if ((data[1] ?? '') !== '' && Number(data[1]) !== e.port) throw Error('端子番号の競合：同期停止');
+      const sent = e.value;
+      const remote = String(data[fieldIndex[e.field]] ?? '');
+      if (remote !== String(e.original ?? '') && remote !== String(sent)) {
+        const item = {voltage:'電圧', pValue:'P', nValue:'N', remark:'備考'}[e.field];
+        if (!(manual === true && confirm('箱' + e.box + ' No.' + e.port + ' ' + item + ' が競合しています。\nシート: ' + remote + '\n端末: ' + sent + '\n端末の値で上書きしますか？'))) {
+          skipped++; continue;
+        }
+      }
+      if (remote !== String(sent)) {
+        await updateRanges([
+          {range:a1('A' + r + ':B' + r), values:[[e.box, e.port]]},
+          {range:a1(fieldColumn[e.field] + r), values:[[sent]]},
+          {range:a1('F' + r), values:[[new Date().toLocaleString('ja-JP', {timeZone:'Asia/Tokyo'})]]}
+        ]);
+      }
+      if (e.value === sent) pendingEdits.splice(pendingEdits.indexOf(e), 1);
+      else e.original = sent;
+      persistOffline();
+    }
+    setStatus(skipped ? '競合が' + skipped + '件あります。「同期する」を押して確認してください。' : '同期しました。未送信 ' + pendingEdits.length + '件');
+  } catch (err) { setStatus('同期保留: ' + (err.message || err)); console.warn(err); }
+  finally { syncing = false; updateSyncStatus(); controls(); }
+};
+
+const baseRender = render;
+render = function () { baseRender(); controls(); };
+
+{
+  const oldSync = $('syncBtn'), newSync = oldSync.cloneNode(true);
+  oldSync.replaceWith(newSync);
+  newSync.addEventListener('click', () => syncPending(true));
+}
+/* 未接続でも音声ボタンを使えるようにする */
+micBtn.addEventListener('click', e => {
+  if (token || voiceActive || busy || !recognition) return;
+  e.stopImmediatePropagation();
+  voiceActive = true; voiceGeneration++; keepScreenAwake();
+  voiceEndStep = stepIndex < 12 ? 12 : 36;
+  micBtn.textContent = '⏹ 停止'; micBtn.classList.add('recording');
+  controls(); announceNext(voiceGeneration);
+}, true);
+
+/* 4. 全履歴の一括CSV出力 */
+{
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'secondary';
+  btn.textContent = '⬇ 全履歴を一括CSV出力';
+  btn.style.marginTop = '10px';
+  $('recordStatus').after(btn);
+  const cell = (v, text) => {
+    let s = String(v ?? '');
+    if (text && /^\s*[=+@＝＋＠\-－]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  btn.addEventListener('click', async () => {
+    if (!token) { alert('先にGoogleに接続してください。'); return; }
+    btn.disabled = true;
+    try {
+      const rows = (await readRef(historyRef('A2:' + columnName(HIST_COLUMNS))))
+        .filter(h => h[0]).sort((a, b) => Number(a[2]) - Number(b[2]));
+      if (!rows.length) { alert('履歴がありません。'); return; }
+      const lines = [['記録ID','点検日時','接続箱','No','電圧(V)','P(MΩ)','N(MΩ)','備考'].map(v => cell(v)).join(',')];
+      for (const h of rows) for (let i = 0; i < PORTS; i++)
+        lines.push([cell(h[0], true), cell(h[1], true), cell(h[2]), cell(i + 1),
+          cell(h[3 + i]), cell(h[3 + PORTS + i]), cell(h[3 + PORTS * 2 + i]), cell(h[3 + PORTS * 3 + i], true)].join(','));
+      const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'}));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'PV点検結果_全履歴_' + new Date().toLocaleDateString('sv-SE') + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) { reportError(e); }
+    finally { btn.disabled = false; }
+  });
+}
+
+if (offlineSnapshots[currentBox]) rowsCache = offlineSnapshots[currentBox].map(r => ({...r}));
+render();
+setStatus('未接続でも入力できます。同期にはGoogleへの接続が必要です。');
