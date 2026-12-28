@@ -13,6 +13,7 @@ function parseSpeechNumber(text) {
   let sign = '';
   if (/^(-|マイナス)/.test(t)) { sign = '-'; t = t.replace(/^(-|マイナス)/, ''); }
   t = t.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  t = t.replace(/とんで|飛んで/g, '');
   const words = [['びゃく|ぴゃく|ひゃく','百'],['ぜん|せん','千'],['まん','万'],['じゅう|じゅっ','十'],
     ['きゅう','九'],['よん','四'],['なな|しち','七'],['はち|はっ','八'],['ろく|ろっ','六'],
     ['いち|いっ','一'],['さん','三'],['に','二'],['ご','五'],['ぜろ|れい|まる|丸','零']];
@@ -48,7 +49,7 @@ acceptedSpeech = async function (text, generation) {
   }
   // 「500」+「3」が連結した可能性がある値は保存しない
   const m = n.match(/^-?([1-9])00([1-9]\d?)$/);
-  if (m && !/まる|マル|丸|〇/.test(text)) {
+  if (m && !/まる|マル|丸|〇|千|せん|とんで|飛んで/.test(text)) {
     const alt = Number(m[1]) * 100 + Number(m[2]);
     setStatus(n + ' と認識しました。' + alt + ' なら1桁ずつ(例:ご・まる・さん)、' + n + ' なら手入力してください。');
     voiceTimer = setTimeout(() => listen(generation), 1500);
@@ -213,8 +214,53 @@ if (recognition) {
     const list = Array.from(e.results[e.resultIndex], a => normalizeSpeech(a.transcript));
     const usable = t => {
       const n = parseSpeechNumber(t);
-      return n !== null && !/^-?[1-9]00[1-9]\d?$/.test(n);
+      return n !== null && (/千|せん|とんで|飛んで/.test(t) || !/^-?[1-9]00[1-9]\d?$/.test(n));
     };
     voiceText = /^(戻る|もどる|戻って|やり直し)/.test(list[0]) ? list[0] : (list.find(usable) ?? list[0]);
   };
+}
+
+/* 6. 絶縁抵抗の判定:0.4MΩ以上が良 */
+{
+  const LIMIT = 0.4;
+  const bad = v => hasValue(v) && Number(v) < LIMIT;
+  const mark = (bodyId, rows) => {
+    [...$(bodyId).rows].forEach((tr, i) => {
+      for (const [col, field] of [[2, 'pValue'], [3, 'nValue']]) {
+        const ng = rows && bad(rows[i]?.[field]);
+        tr.cells[col].style.background = ng ? '#cf222e' : '';
+        tr.cells[col].style.color = ng ? '#fff' : '';
+      }
+    });
+  };
+  const baseRenderJudge = render;
+  render = function () { baseRenderJudge(); mark('tableBody', rowsCache); };
+  const basePrevious = renderPrevious;
+  renderPrevious = function () { basePrevious(); mark('previousBody', previous?.rows); };
+
+  let audio = null;
+  document.addEventListener('pointerdown', () => {
+    try { audio ||= new AudioContext(); audio.resume(); } catch (e) { console.warn(e); }
+  });
+  const beep = () => {
+    navigator.vibrate?.([200, 100, 200]);
+    if (!audio) return;
+    const osc = audio.createOscillator();
+    osc.frequency.value = 880;
+    osc.connect(audio.destination);
+    osc.start();
+    osc.stop(audio.currentTime + 0.5);
+  };
+  const baseSave = saveCurrent;
+  saveCurrent = async function (raw, focusAfter) {
+    const step = current();
+    const ok = await baseSave(raw, focusAfter);
+    if (ok && step.field !== 'voltage' && bad(String(raw).trim())) {
+      beep();
+      setStatus('⚠ 不良：' + step.label + ' = ' + raw + 'MΩ(基準 0.4MΩ以上)');
+    }
+    return ok;
+  };
+  render();
+  renderPrevious();
 }
