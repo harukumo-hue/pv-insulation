@@ -12,7 +12,7 @@ function parseSpeechNumber(text) {
   t = t.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
   const words = [['びゃく|ぴゃく|ひゃく','百'],['ぜん|せん','千'],['まん','万'],['じゅう|じゅっ','十'],
     ['きゅう','九'],['よん','四'],['なな|しち','七'],['はち|はっ','八'],['ろく|ろっ','六'],
-    ['いち|いっ','一'],['さん','三'],['に','二'],['ご','五'],['ぜろ|れい','零']];
+    ['いち|いっ','一'],['さん','三'],['に','二'],['ご','五'],['ぜろ|れい|まる|丸','零']];
   for (const [from, to] of words) t = t.replace(new RegExp(from, 'g'), to);
   const kanji = {零:0,〇:0,一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
   t = t.replace(/[零〇一二三四五六七八九]/g, c => kanji[c]);
@@ -41,6 +41,14 @@ acceptedSpeech = async function (text, generation) {
   if (n === null) {
     setStatus('数値を認識できません: ' + text + '。もう一度話してください。');
     voiceTimer = setTimeout(() => listen(generation), 550);
+    return;
+  }
+  // 「500」+「3」が連結した可能性がある値は保存しない
+  const m = n.match(/^-?([1-9])00([1-9]\d?)$/);
+  if (m && !/まる|マル|丸|〇/.test(text)) {
+    const alt = Number(m[1]) * 100 + Number(m[2]);
+    setStatus(n + ' と認識しました。' + alt + ' なら1桁ずつ(例:ご・まる・さん)、' + n + ' なら手入力してください。');
+    voiceTimer = setTimeout(() => listen(generation), 1500);
     return;
   }
   return baseAcceptedSpeech(n, generation);
