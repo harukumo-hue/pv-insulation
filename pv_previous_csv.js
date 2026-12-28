@@ -49,8 +49,7 @@
       updateButton();
       return;
     }
-    //const box = typeof currentBox !== 'undefined' ? currentBox : '';
-    const box =record.box;
+    const box = typeof currentBox !== 'undefined' ? currentBox : '';
     const head = ['記録ID', '点検日時', '接続箱', 'No',
                    '電圧(V)', 'P(MΩ)', 'N(MΩ)', '備考'];
     const lines = [head.map(v => field(v, true)).join(',')];
