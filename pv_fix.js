@@ -361,6 +361,17 @@ if (recognition) {
     spots[box] = {...at, acc:'地図指定', dirty:true, date:new Date().toLocaleString('ja-JP', {timeZone:'Asia/Tokyo'})};
     save(); show(); syncGps();
   });
+  button(bar, '⬇ 地図用CSV出力', async () => {
+    await syncGps();
+    const rows = Object.entries(spots).sort((a, b) => Number(a[0]) - Number(b[0]));
+    if (!rows.length) { alert('登録された位置がありません。'); return; }
+    const csv = ['名前,緯度,経度', ...rows.map(([box, v]) => '箱' + box + ',' + Number(v.lat) + ',' + Number(v.lng))].join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'}));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'PV接続箱の位置.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  });
   button(bar, '🧭 この箱へ案内', () => guide(currentBox));
   button(bar, '近い箱を表示', () => locate(p => {
     const rad = Math.PI / 180, {latitude:lat, longitude:lng} = p.coords;
