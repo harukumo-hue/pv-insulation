@@ -319,7 +319,7 @@ async function copyFromPrevious(port=null){
 }
 $('copyAllBtn').addEventListener('click',()=>copyFromPrevious());
 async function loadBox(boxNo,resetStep=false){if(busy||voiceActive)return;const box=Math.min(MAX_BOX,Math.max(1,Math.trunc(Number(boxNo)||1)));if(pendingEdits.length&&box!==currentBox){setStatus('未送信データがあるため接続箱を変更できません。先に同期してください。');render();return;}busy=true;controls();setStatus('接続箱 '+box+' 読込中...');try{const start=rowNum(box,1);const values=await readRef(a1('A'+start+':G'+rowNum(box,12)));const rows=emptyRows();for(let i=0;i<12;i++){const cells=values[i]||[];if(cells.some(v=>v!==''&&v!==null&&v!==undefined)&&([cells[0],cells[1]].some(v=>v!==''&&v!==null&&v!==undefined))&&(Number(cells[0])!==box||Number(cells[1])!==i+1))throw Error('データ行 '+(start+i)+' が別の接続箱/端子番号です。');rows[i]={port:i+1,voltage:cells[2]??'',pValue:cells[3]??'',nValue:cells[4]??'',updatedAt:cells[5]??'',remark:cells[6]??''};}
-currentBox=box;try{localStorage.setItem(LAST_BOX_KEY,String(box));}catch(e){previous=null;previousRow=0;selectedHistoryfow=0;boxHistory=[];updateHistoryselect();renderPrevious;console.warn('接続箱番号を記憶できません',e);}if(resetStep)stepIndex=0;rowsCache=rows;if(pendingEdits.some(e=>e.box===box)&&offlineSnapshots[box])rowsCache=offlineSnapshots[box].map(r=>({...r}));else snapshotBox(box);await loadPrevious(box);savedRecordSignature=previous&&signature(previous.rows)===signature(rowsCache)?signature(rowsCache):null;setStatus('接続箱 '+box+' 準備完了');$('recordStatus').textContent='';}catch(e){if(offlineSnapshots[box]){currentBox=box;rowsCache=offlineSnapshots[box].map(r=>({...r}));setStatus('通信エラー：端末内の測定データを表示しています。');}else reportError(e);}finally{busy=false;render();}}
+currentBox=box;try{localStorage.setItem(LAST_BOX_KEY,String(box));}catch(e){console.warn('接続箱番号を記憶できません',e);}if(resetStep)stepIndex=0;rowsCache=rows;if(pendingEdits.some(e=>e.box===box)&&offlineSnapshots[box])rowsCache=offlineSnapshots[box].map(r=>({...r}));else snapshotBox(box);await loadPrevious(box);savedRecordSignature=previous&&signature(previous.rows)===signature(rowsCache)?signature(rowsCache):null;setStatus('接続箱 '+box+' 準備完了');$('recordStatus').textContent='';}catch(e){if(offlineSnapshots[box]){currentBox=box;rowsCache=offlineSnapshots[box].map(r=>({...r}));setStatus('通信エラー：端末内の測定データを表示しています。');}else reportError(e);}finally{busy=false;render();}}
 async function saveCurrent(rawVal,focusAfter=false){
   if(busy)return false;
   const val=String(rawVal).trim();
@@ -640,7 +640,7 @@ function checkAuthExpiry(){
   render();
   renderPrevious();
 }
-setInterval(checkAuthExpiry,15000);setInterval(()=>syncPending(),30000));
+setInterval(checkAuthExpiry,15000);setInterval(syncPending,30000);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)checkAuthExpiry();
 });
