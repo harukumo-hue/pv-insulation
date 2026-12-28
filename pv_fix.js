@@ -418,6 +418,7 @@ if (recognition) {
     const m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     return m ? new Date(Number(m[3]), m[1] - 1, Number(m[2])).getTime() : historyDateValue(t);
   };
+  const opened = new Set();
   async function refresh() {
     if (!token || !navigator.onLine) { note.textContent = '更新にはGoogleへの接続が必要です。'; return; }
     update.disabled = true; note.textContent = '集計中...';
@@ -434,6 +435,7 @@ if (recognition) {
         if (from !== null && d < from) { older++; continue; }
         if (!latest[h[2]] || d >= latest[h[2]].d) latest[h[2]] = {d, h};
       }
+      const done = [];
       const states = Array.from({length:MAX_BOX}, (_, i) => {
         const box = i + 1;
         const rows = work.slice(i * PORTS, box * PORTS);
@@ -443,6 +445,7 @@ if (recognition) {
         const hist = latest[box]?.h;
         const histBad = hist && hist.slice(3 + PORTS, 3 + PORTS * 3).some(ng);
         const busyBox = values.some(filled);
+        done[i] = !busyBox && !!hist;
         if (workBad || (!busyBox && histBad)) return 3;
         if (busyBox) return 1;
         return hist ? 2 : 0;
@@ -456,9 +459,19 @@ if (recognition) {
         const box = i + 1;
         if (getBoxArea(box) !== area) {
           area = getBoxArea(box);
-          const h = document.createElement('h3'); h.textContent = 'エリア' + area;
+          const name = area;
+          const idx = states.map((_, j) => j).filter(j => getBoxArea(j + 1) === name);
+          const count = k => idx.filter(j => states[j] === k).length;
+          const group = document.createElement('details');
+          group.open = opened.has(name);
+          group.addEventListener('toggle', () => group.open ? opened.add(name) : opened.delete(name));
+          const head = document.createElement('summary');
+          head.style.cssText = 'cursor:pointer;font-weight:800;font-size:18px;padding:10px 0';
+          head.textContent = 'エリア' + name + '　' + idx.filter(j => done[j]).length + '/' + idx.length +
+            (count(1) ? '　入力中' + count(1) : '') + (count(3) ? '　要確認' + count(3) : '');
           row = document.createElement('div'); row.className = 'ports-grid';
-          grid.append(h, row);
+          group.append(head, row);
+          grid.appendChild(group);
         }
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'port-btn';
