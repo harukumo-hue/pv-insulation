@@ -408,6 +408,16 @@ if (recognition) {
   const filled = v => v !== '' && v !== null && v !== undefined;
   const ng = v => filled(v) && Number(v) < 0.4;
 
+  // シートの日付型(通し番号)と、年が後ろの文字列にも対応
+  const dateOf = v => {
+    if (typeof v === 'number') {
+      const u = new Date(Math.round((v - 25569) * 86400000));
+      return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes()).getTime();
+    }
+    const t = String(v ?? '').normalize('NFKC').trim();
+    const m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    return m ? new Date(Number(m[3]), m[1] - 1, Number(m[2])).getTime() : historyDateValue(t);
+  };
   async function refresh() {
     if (!token || !navigator.onLine) { note.textContent = '更新にはGoogleへの接続が必要です。'; return; }
     update.disabled = true; note.textContent = '集計中...';
@@ -416,9 +426,12 @@ if (recognition) {
       const history = await readRef(historyRef('A2:' + columnName(HIST_COLUMNS)));
       const from = since.value ? historyDateValue(since.value) : null;
       const latest = {};
+      let older = 0, unknown = 0;
       for (const h of history) {
-        const d = historyDateValue(h[1]);
-        if (!h[0] || (from !== null && (d === null || d < from))) continue;
+        if (!h[0]) continue;
+        const d = dateOf(h[1]);
+        if (from !== null && d === null) { unknown++; continue; }
+        if (from !== null && d < from) { older++; continue; }
         if (!latest[h[2]] || d >= latest[h[2]].d) latest[h[2]] = {d, h};
       }
       const states = Array.from({length:MAX_BOX}, (_, i) => {
@@ -435,7 +448,8 @@ if (recognition) {
         return hist ? 2 : 0;
       });
       const kinds = [['未測定','#fff','#1f2328'], ['入力中','#ffd33d','#1f2328'], ['記録済み','#1a7f37','#fff'], ['要確認','#cf222e','#fff']];
-      note.textContent = kinds.map((k, i) => k[0] + ' ' + states.filter(s => s === i).length).join('／') + '（黄=入力中、緑=記録済み、赤=要確認）';
+      note.textContent = kinds.map((k, i) => k[0] + ' ' + states.filter(s => s === i).length).join('／') + '（黄=入力中、緑=記録済み、赤=要確認）' +
+        '／履歴 ' + history.filter(h => h[0]).length + '件（開始日より前 ' + older + '、日付不明 ' + unknown + '）';
       grid.replaceChildren();
       let area = '', row;
       states.forEach((s, i) => {
