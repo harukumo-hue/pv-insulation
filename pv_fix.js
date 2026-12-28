@@ -5,6 +5,9 @@
 function parseSpeechNumber(text) {
   let t = String(text).normalize('NFKC').replace(/[\s,、。!?]/g, '')
     .replace(/(メガオーム|メグオーム|メガ|MΩ|ボルト|V|です)+$/i, '');
+  // 一言だけの同音異義語は数字として扱う
+  const homophones = {荷:2,煮:2,似:2,山:3,酸:3,産:3,市:4,死:4,詩:4,氏:4,碁:5,語:5,後:5,蜂:8,鉢:8,区:9,句:9,苦:9};
+  if (Object.hasOwn(homophones, t)) return String(homophones[t]);
   const single = parseSingleDigitSpeech(t);
   if (single !== null) return single;
   let sign = '';
@@ -201,3 +204,17 @@ micBtn.addEventListener('click', e => {
 if (offlineSnapshots[currentBox]) rowsCache = offlineSnapshots[currentBox].map(r => ({...r}));
 render();
 setStatus('未接続でも入力できます。同期にはGoogleへの接続が必要です。');
+
+/* 5. 認識候補を複数受け取り、数値として読めるものを優先 */
+if (recognition) {
+  recognition.maxAlternatives = 5;
+  recognition.onresult = e => {
+    if (!voiceActive) return;
+    const list = Array.from(e.results[e.resultIndex], a => normalizeSpeech(a.transcript));
+    const usable = t => {
+      const n = parseSpeechNumber(t);
+      return n !== null && !/^-?[1-9]00[1-9]\d?$/.test(n);
+    };
+    voiceText = /^(戻る|もどる|戻って|やり直し)/.test(list[0]) ? list[0] : (list.find(usable) ?? list[0]);
+  };
+}
