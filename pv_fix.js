@@ -308,7 +308,8 @@ if (recognition) {
     working = true;
     try {
       const meta = await api('?fields=sheets(properties(title))');
-      if (!meta.sheets.some(s => s.properties.title === SHEET)) {
+      const existed = meta.sheets.some(s => s.properties.title === SHEET);
+      if (!existed) {
         await api(':batchUpdate', 'POST', {requests:[{addSheet:{properties:{title:SHEET, gridProperties:{rowCount:MAX_BOX + 1, columnCount:5}}}}]});
         await updateRanges([{range:ref('A1:E1'), values:[['接続箱','緯度','経度','誤差(m)','登録日時']]}]);
       }
@@ -320,8 +321,15 @@ if (recognition) {
         })));
         for (const [box, s] of dirty) if (spots[box] === s) delete s.dirty;
       }
+      // シートを正とし、シートで消した位置は端末からも消す(未送信分は残す)
+      const remote = {};
       for (const r of await readRef(ref('A2:E' + (MAX_BOX + 1))))
-        if (r[0] && !spots[r[0]]?.dirty) spots[r[0]] = {lat:r[1], lng:r[2], acc:r[3], date:r[4]};
+        if (r[0] && r[1] !== '' && r[1] !== undefined && r[2] !== '' && r[2] !== undefined)
+          remote[Number(r[0])] = {lat:r[1], lng:r[2], acc:r[3], date:r[4]};
+      if (existed) for (const box of Object.keys(spots))
+        if (!remote[box] && !spots[box].dirty) delete spots[box];
+      for (const [box, v] of Object.entries(remote))
+        if (!spots[box]?.dirty) spots[box] = v;
       save(); show();
     } catch (e) { console.warn(e); info.textContent = '位置の同期保留: ' + e.message; }
     finally { working = false; }
