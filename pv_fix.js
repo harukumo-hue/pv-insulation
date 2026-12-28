@@ -264,3 +264,97 @@ if (recognition) {
   render();
   renderPrevious();
 }
+
+/* 7. 接続箱のGPS位置:登録・案内・近い順 */
+{
+  const KEY = 'pv-gps-v1-' + CONFIG.SPREADSHEET_ID, SHEET = 'PV箱位置';
+  let spots = {}, working = false;
+  try { spots = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { console.warn(e); }
+  const save = () => localStorage.setItem(KEY, JSON.stringify(spots));
+  const ref = r => sheetRef(SHEET, r);
+
+  const card = document.createElement('section');
+  card.className = 'card';
+  card.innerHTML = '<h2 class="section-head">接続箱の位置</h2><div class="utility-row"></div><div class="note"></div><div class="utility-row"></div>';
+  const [bar, list] = card.querySelectorAll('.utility-row');
+  const info = card.querySelector('.note');
+  $('boxSelect').closest('section').after(card);
+  const button = (parent, text, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'secondary small'; b.textContent = text;
+    b.addEventListener('click', onClick);
+    parent.appendChild(b);
+  };
+  const show = () => {
+    const s = spots[currentBox];
+    info.textContent = '箱' + currentBox + '：' + (s ? '登録済み(誤差 約' + s.acc + 'm)' : '未登録') +
+      '／全体 ' + Object.keys(spots).length + ' / ' + MAX_BOX;
+  };
+  const locate = done => {
+    info.textContent = '現在地を取得中...';
+    if (!navigator.geolocation) { info.textContent = 'この端末では位置情報を使えません。'; return; }
+    navigator.geolocation.getCurrentPosition(done,
+      e => { info.textContent = '位置を取得できません: ' + e.message; },
+      {enableHighAccuracy:true, timeout:20000, maximumAge:0});
+  };
+  const guide = box => {
+    const s = spots[box];
+    if (!s) { alert('箱' + box + 'の位置は未登録です。'); return; }
+    window.open('https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + s.lat + ',' + s.lng, '_blank');
+  };
+
+  async function syncGps() {
+    if (working || busy || voiceActive || !token || !navigator.onLine) return;
+    working = true;
+    try {
+      const meta = await api('?fields=sheets(properties(title))');
+      if (!meta.sheets.some(s => s.properties.title === SHEET)) {
+        await api(':batchUpdate', 'POST', {requests:[{addSheet:{properties:{title:SHEET, gridProperties:{rowCount:MAX_BOX + 1, columnCount:5}}}}]});
+        await updateRanges([{range:ref('A1:E1'), values:[['接続箱','緯度','経度','誤差(m)','登録日時']]}]);
+      }
+      const dirty = Object.entries(spots).filter(([, s]) => s.dirty);
+      if (dirty.length) {
+        await updateRanges(dirty.map(([box, s]) => ({
+          range:ref('A' + (Number(box) + 1) + ':E' + (Number(box) + 1)),
+          values:[[Number(box), s.lat, s.lng, s.acc, s.date]]
+        })));
+        for (const [box, s] of dirty) if (spots[box] === s) delete s.dirty;
+      }
+      for (const r of await readRef(ref('A2:E' + (MAX_BOX + 1))))
+        if (r[0] && !spots[r[0]]?.dirty) spots[r[0]] = {lat:r[1], lng:r[2], acc:r[3], date:r[4]};
+      save(); show();
+    } catch (e) { console.warn(e); info.textContent = '位置の同期保留: ' + e.message; }
+    finally { working = false; }
+  }
+
+  button(bar, '📍 この箱の位置を登録', () => {
+    const box = currentBox;
+    if (spots[box] && !confirm('箱' + box + 'の位置を上書きしますか？')) return;
+    locate(p => {
+      const acc = Math.round(p.coords.accuracy);
+      if (acc > 20 && !confirm('誤差が約' + acc + 'mあります。登録しますか？')) { show(); return; }
+      spots[box] = {lat:p.coords.latitude, lng:p.coords.longitude, acc, dirty:true,
+        date:new Date().toLocaleString('ja-JP', {timeZone:'Asia/Tokyo'})};
+      save(); show(); syncGps();
+    });
+  });
+  button(bar, '🧭 この箱へ案内', () => guide(currentBox));
+  button(bar, '近い箱を表示', () => locate(p => {
+    const rad = Math.PI / 180, {latitude:lat, longitude:lng} = p.coords;
+    const near = Object.entries(spots).map(([box, s]) => ({box:Number(box),
+      d:6371000 * Math.hypot((s.lat - lat) * rad, (s.lng - lng) * rad * Math.cos(lat * rad))}))
+      .sort((a, b) => a.d - b.d).slice(0, 5);
+    list.replaceChildren();
+    for (const n of near) {
+      button(list, '箱' + n.box + ' (約' + Math.round(n.d) + 'm)を開く', () => loadBox(n.box, true));
+      button(list, '案内', () => guide(n.box));
+    }
+    show();
+  }));
+
+  const baseRenderGps = render;
+  render = function () { baseRenderGps(); show(); };
+  setInterval(syncGps, 30000);
+  window.addEventListener('online', syncGps);
+  show();
+}
