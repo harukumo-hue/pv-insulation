@@ -275,7 +275,7 @@ if (recognition) {
 
   const card = document.createElement('section');
   card.className = 'card';
-  card.innerHTML = '<h2 class="section-head">接続箱の位置</h2><div class="utility-row"></div><div class="note"></div><div class="utility-row"></div>';
+  card.innerHTML = '<details><summary class="section-head" style="margin:0;cursor:pointer;min-height:32px">接続箱の位置</summary><div class="utility-row" style="margin-top:10px"></div><div class="note"></div><div class="utility-row"></div></details>';
   const [bar, list] = card.querySelectorAll('.utility-row');
   const info = card.querySelector('.note');
   $('boxSelect').closest('section').after(card);
@@ -287,7 +287,7 @@ if (recognition) {
   };
   const show = () => {
     const s = spots[currentBox];
-    info.textContent = '箱' + currentBox + '：' + (s ? '登録済み(誤差 約' + s.acc + 'm)' : '未登録') +
+    info.textContent = '箱' + currentBox + '：' + (s ? (s.acc === '地図指定' ? '登録済み(地図指定)' : '登録済み(誤差 約' + s.acc + 'm)') : '未登録') +
       '／全体 ' + Object.keys(spots).length + ' / ' + MAX_BOX;
   };
   const locate = done => {
@@ -337,6 +337,29 @@ if (recognition) {
         date:new Date().toLocaleString('ja-JP', {timeZone:'Asia/Tokyo'})};
       save(); show(); syncGps();
     });
+  });
+  // 座標「34.123456, 135.123456」か、座標を含むGoogleマップのURL
+  const parseSpot = text => {
+    let t = text.normalize('NFKC');
+    try { t = decodeURIComponent(t); } catch (e) { console.warn(e); }
+    const n = '(-?\\d{1,3}\\.\\d+)';
+    const m = t.match(new RegExp('!3d' + n + '!4d' + n)) ||
+      t.match(new RegExp('(?:[?&](?:q|query|destination)=|/search/|/place/)' + n + ',[\\s+]*' + n)) ||
+      t.match(new RegExp('^\\s*\\(?' + n + '\\s*,\\s*' + n + '\\)?\\s*$')) ||
+      t.match(new RegExp('@' + n + ',' + n));
+    if (!m) return null;
+    const lat = Number(m[1]), lng = Number(m[2]);
+    return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? {lat, lng} : null;
+  };
+  button(bar, '🗺 地図の座標で登録', () => {
+    const box = currentBox;
+    const text = prompt('箱' + box + 'の座標かGoogleマップのURLを貼り付けてください');
+    if (!text) return;
+    const at = parseSpot(text);
+    if (!at) { alert('座標を読み取れません。地図を長押しして表示される座標をコピーしてください。'); return; }
+    if (!confirm('箱' + box + 'に ' + at.lat + ', ' + at.lng + ' を登録しますか？' + (spots[box] ? '(上書き)' : ''))) return;
+    spots[box] = {...at, acc:'地図指定', dirty:true, date:new Date().toLocaleString('ja-JP', {timeZone:'Asia/Tokyo'})};
+    save(); show(); syncGps();
   });
   button(bar, '🧭 この箱へ案内', () => guide(currentBox));
   button(bar, '近い箱を表示', () => locate(p => {
