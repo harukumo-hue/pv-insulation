@@ -392,3 +392,76 @@ if (recognition) {
   window.addEventListener('online', syncGps);
   show();
 }
+
+/* 8. 進捗一覧:未測定・入力中・記録済み・要確認 */
+{
+  const KEY = 'pv-progress-since';
+  const card = document.createElement('section');
+  card.className = 'card';
+  card.innerHTML = '<details><summary class="section-head" style="margin:0;cursor:pointer;min-height:32px">進捗一覧</summary>' +
+    '<div class="utility-row" style="margin-top:10px"><label>点検開始日 <input type="date" style="min-height:42px"></label>' +
+    '<button type="button" class="secondary small">更新</button></div><div class="note">「更新」を押してください。</div><div></div></details>';
+  $('recordBtn').closest('section').before(card);
+  const details = card.querySelector('details'), since = card.querySelector('input'),
+    update = card.querySelector('button'), note = card.querySelector('.note'), grid = details.lastElementChild;
+  since.value = localStorage.getItem(KEY) || '';
+  const filled = v => v !== '' && v !== null && v !== undefined;
+  const ng = v => filled(v) && Number(v) < 0.4;
+
+  async function refresh() {
+    if (!token || !navigator.onLine) { note.textContent = '更新にはGoogleへの接続が必要です。'; return; }
+    update.disabled = true; note.textContent = '集計中...';
+    try {
+      const work = await readRef(a1('A2:E' + ROWS_REQUIRED));
+      const history = await readRef(historyRef('A2:' + columnName(HIST_COLUMNS)));
+      const from = since.value ? historyDateValue(since.value) : null;
+      const latest = {};
+      for (const h of history) {
+        const d = historyDateValue(h[1]);
+        if (!h[0] || (from !== null && (d === null || d < from))) continue;
+        if (!latest[h[2]] || d >= latest[h[2]].d) latest[h[2]] = {d, h};
+      }
+      const states = Array.from({length:MAX_BOX}, (_, i) => {
+        const box = i + 1;
+        const rows = work.slice(i * PORTS, box * PORTS);
+        const local = pendingEdits.some(e => e.box === box) ? offlineSnapshots[box] || [] : [];
+        const values = [...rows.flatMap(r => r.slice(2, 5)), ...local.flatMap(r => [r.voltage, r.pValue, r.nValue])];
+        const workBad = rows.some(r => ng(r[3]) || ng(r[4])) || local.some(r => ng(r.pValue) || ng(r.nValue));
+        const hist = latest[box]?.h;
+        const histBad = hist && hist.slice(3 + PORTS, 3 + PORTS * 3).some(ng);
+        const busyBox = values.some(filled);
+        if (workBad || (!busyBox && histBad)) return 3;
+        if (busyBox) return 1;
+        return hist ? 2 : 0;
+      });
+      const kinds = [['未測定','#fff','#1f2328'], ['入力中','#ffd33d','#1f2328'], ['記録済み','#1a7f37','#fff'], ['要確認','#cf222e','#fff']];
+      note.textContent = kinds.map((k, i) => k[0] + ' ' + states.filter(s => s === i).length).join('／') + '（黄=入力中、緑=記録済み、赤=要確認）';
+      grid.replaceChildren();
+      let area = '', row;
+      states.forEach((s, i) => {
+        const box = i + 1;
+        if (getBoxArea(box) !== area) {
+          area = getBoxArea(box);
+          const h = document.createElement('h3'); h.textContent = 'エリア' + area;
+          row = document.createElement('div'); row.className = 'ports-grid';
+          grid.append(h, row);
+        }
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'port-btn';
+        b.textContent = box + (s === 3 ? '!' : '');
+        b.style.background = kinds[s][1]; b.style.color = kinds[s][2];
+        b.setAttribute('aria-label', '箱' + box + ' ' + kinds[s][0]);
+        b.addEventListener('click', async () => {
+          await loadBox(box, true);
+          details.open = false;
+          $('boxSelect').scrollIntoView({behavior:'smooth'});
+        });
+        row.appendChild(b);
+      });
+    } catch (e) { console.warn(e); note.textContent = '集計できません: ' + e.message; }
+    finally { update.disabled = false; }
+  }
+  update.addEventListener('click', refresh);
+  since.addEventListener('change', () => { localStorage.setItem(KEY, since.value); refresh(); });
+  details.addEventListener('toggle', () => { if (details.open) refresh(); });
+}
